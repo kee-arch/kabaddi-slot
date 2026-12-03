@@ -262,6 +262,59 @@
     .adm-btn:hover { background: rgba(232, 180, 0, 0.35); }
     .adm-btn.danger { background: rgba(190, 18, 60, 0.35); border-color: #FB7185; color: #FFE4E6; }
 
+    
+    /* Mobile 1-Screen Compact Optimization (Play Screen) */
+    @media (max-width: 639px) {
+      .wrap { padding: 0 10px; }
+      header.hdr .hdr-row { padding: 6px 0; }
+      .brand-icon { width: 30px; height: 30px; font-size: 0.85rem; border-radius: 8px; }
+      .brand .font-disp { font-size: 1.08rem !important; }
+      .hbtn { padding: 4px 8px; font-size: 0.68rem; }
+      main { padding: 8px 0 84px; }
+
+      .play-wrap { gap: 8px !important; }
+      .play-wrap .panel { padding: 10px; border-radius: 14px; }
+
+      /* Compact Status */
+      .st-turn-box { padding: 3px 8px !important; }
+      .st-turn-box .font-disp { font-size: 1.2rem !important; }
+      .st-name { font-size: 0.92rem !important; }
+      .st-sub { font-size: 0.68rem !important; }
+      .st-rank-num { font-size: 1.2rem !important; }
+      .st-cond-box { width: 96px !important; padding: 4px 7px !important; }
+
+      /* 3x2 Reels Grid */
+      .play-wrap .g-6 { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+      .play-wrap .reel { padding: 6px 5px; border-radius: 10px; border-width: 1.5px; }
+      .play-wrap .reel .font-disp { font-size: 0.95rem !important; }
+      .play-wrap .reel-lbl { font-size: 0.6rem !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .play-wrap .reel-val-box { margin: 4px 0; padding: 3px 2px; border-radius: 6px; }
+      .play-wrap .reel-val-box .font-disp { font-size: 1.35rem !important; }
+      .play-wrap .reel-cur { font-size: 0.6rem !important; margin-bottom: 2px !important; }
+      .play-wrap .bar-bg { height: 5px; }
+
+      /* Compact Policies */
+      .play-pol-wrap { margin-top: 8px !important; padding-top: 8px !important; }
+      .play-pol-wrap .g-4 { gap: 5px; }
+      .play-pol-wrap .opt-card { padding: 6px 8px; border-radius: 9px; }
+      .play-pol-wrap .pol-name { font-size: 0.7rem !important; }
+      .play-pol-wrap .pol-sub { font-size: 0.6rem !important; margin-top: 2px !important; }
+
+      /* Sticky Bottom Spin Dock */
+      .spin-dock {
+        position: fixed;
+        left: 0; right: 0; bottom: 0;
+        z-index: 35;
+        padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+        background: rgba(7, 11, 22, 0.95);
+        backdrop-filter: blur(8px);
+        border-top: 1px solid rgba(232, 180, 0, 0.45);
+        margin-top: 0 !important;
+      }
+      .spin-dock .btn-gold { padding: 11px 14px; font-size: 0.92rem; border-radius: 12px; }
+      .log-list { max-height: 110px; }
+    }
+
     table.spec-tbl { width: 100%; border-collapse: collapse; font-size: 0.73rem; margin-top: 6px; }
     table.spec-tbl th, table.spec-tbl td { border-bottom: 1px solid rgba(148,163,184,0.2); padding: 5px 6px; text-align: left; }
     .stat-tile { background: #080D1A; border: 1px solid rgba(148,163,184,0.22); border-radius: 11px; padding: 8px 10px; }
@@ -2436,24 +2489,24 @@
             ];
 
         return `
-          <div style="display:flex; flex-direction:column; gap:12px;">
+          <div class="play-wrap" style="display:flex; flex-direction:column; gap:12px;">
             <!-- Status Panel -->
             <div class="panel ${state.rushLeft > 0 ? 'panel-rush' : ''}">
               <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
                 <div style="display:flex; align-items:center; gap:10px;">
-                  <div style="background:var(--maroon); border:1.5px solid var(--gold); border-radius:11px; padding:5px 11px; text-align:center;">
+                  <div class="st-turn-box" style="background:var(--maroon); border:1.5px solid var(--gold); border-radius:11px; padding:5px 11px; text-align:center;">
                     <div style="font-size:0.62rem; font-weight:800; color:var(--gold);">TURN</div>
                     <div class="font-disp" style="font-size:1.55rem; line-height:1;">${state.turn}/${state.maxTurn}</div>
                   </div>
                   <div>
                     <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
-                      <span style="font-weight:900; font-size:1.05rem;">${esc(state.playerName)}</span>
+                      <span class="st-name" style="font-weight:900; font-size:1.05rem;">${esc(state.playerName)}</span>
                       <span style="font-size:0.72rem; color:var(--text-muted);">${state.heightCm}cm</span>
                       <span class="badge-tag" style="background:#1E293B; color:var(--gold);">${state.kbdStarted ? POSITIONS[state.posCode].name : '目標：' + POSITIONS[state.posCode].name}${state.surpriseTwoWay ? '・二刀流' : ''}</span>
                       ${state.rushLeft > 0 ? `<span class="badge-tag" style="background:linear-gradient(90deg,#EC4899,#E8B400); color:#090D16;">🔥 ${state.kbdStarted ? 'ストラグルRUSH' : '覚醒ゾーン'} 残り${state.rushLeft}T</span>` : ''}
                       ${willBench ? `<span class="badge-tag" style="background:#4C0519; color:#FDA4AF; border:1px solid #FB7185;">⚠️ 控え・ベンチ外（成長×${(state.club.benchEnv || 0.72).toFixed(2)}）</span>` : ''}
                     </div>
-                    <div style="font-size:0.75rem; color:var(--text-sub); margin-top:2px;">
+                    <div class="st-sub" style="font-size:0.75rem; color:var(--text-sub); margin-top:2px;">
                       <strong style="color:var(--gold-light);">${tDef.label}（${tDef.age}）</strong> ｜ 所属：<strong>${esc(state.club?.name || '')}</strong>
                       ${reqNow > 0 ? `<span style="margin-left:6px; font-size:0.7rem; color:${willBench ? '#FDA4AF' : '#6EE7B7'};">［個人P_role: ${pRoleCur.toFixed(1)} / 主力基準: ${reqNow}］</span>` : ''}
                     </div>
@@ -2463,9 +2516,9 @@
                 <div style="display:flex; align-items:center; gap:10px; margin-left:auto;">
                   <div style="text-align:right;">
                     <div style="font-size:0.65rem; color:var(--text-muted); font-weight:700;">${state.kbdStarted ? '国内暫定順位' : '現時点ポテンシャル'}</div>
-                    <div class="font-disp" style="font-size:1.5rem; color:var(--gold); line-height:1;">${provRank.toLocaleString()}<span style="font-size:0.72rem; color:var(--text-sub);"> / 3,000位</span></div>
+                    <div class="font-disp st-rank-num" style="font-size:1.5rem; color:var(--gold); line-height:1;">${provRank.toLocaleString()}<span style="font-size:0.72rem; color:var(--text-sub);"> / 3,000位</span></div>
                   </div>
-                  <div style="width:128px; background:#070B14; padding:7px 9px; border-radius:10px; border:1px solid var(--border);">
+                  <div class="st-cond-box" style="width:128px; background:#070B14; padding:7px 9px; border-radius:10px; border:1px solid var(--border);">
                     <div style="display:flex; justify-content:space-between; font-size:0.68rem; font-weight:800; margin-bottom:4px;">
                       <span style="color:var(--text-muted);">COND</span>
                       <span style="color:${condColor};">${state.condition}%</span>
@@ -2506,14 +2559,14 @@
                         <span class="font-disp" style="font-size:1.15rem; color:#fff;">${r.key}</span>
                         <span style="font-size:0.64rem; padding:2px 6px; border-radius:6px; background:rgba(0,0,0,0.45); font-weight:800;">${spinThis ? '回転中' : (r.init ? '待機' : cMeta.name + '枠')}</span>
                       </div>
-                      <div style="font-size:0.69rem; font-weight:700; color:rgba(255,255,255,0.88); margin-top:2px;">${statLbl}</div>
+                      <div class="reel-lbl" style="font-size:0.69rem; font-weight:700; color:rgba(255,255,255,0.88); margin-top:2px;">${statLbl}</div>
                       <div class="reel-val-box">
                         <div class="font-disp" style="font-size:1.85rem; line-height:1; color:${spinThis ? '#FDE047' : (r.init ? '#94A3B8' : cMeta.txt)};">
                           ${spinThis ? '???' : (r.init ? '—' : (r.delta >= 0 ? '+' + r.delta : String(r.delta)))}
                         </div>
                       </div>
                       <div>
-                        <div style="display:flex; justify-content:space-between; font-size:0.68rem; font-weight:700; margin-bottom:3px;">
+                        <div class="reel-cur" style="display:flex; justify-content:space-between; font-size:0.68rem; font-weight:700; margin-bottom:3px;">
                           <span style="color:var(--text-sub);">現在</span>
                           <span>${val}/120</span>
                         </div>
@@ -2525,7 +2578,7 @@
               </div>
 
               <!-- 4 Policies -->
-              <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
+              <div class="play-pol-wrap" style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:4px;">
                   <span style="font-size:0.75rem; font-weight:800; color:var(--gold);">▼ 練習方針を選択（色昇格＆コンディション管理）</span>
                   <span style="font-size:0.68rem; color:var(--text-muted);">COND 60未満で負傷リスク発生</span>
@@ -2534,18 +2587,20 @@
                   ${policies.map((pol) => `
                     <button class="opt-card ${state.policy === pol.id ? 'sel' : ''}" data-act="setPolicy" data-val="${pol.id}" ${state.spinning ? 'disabled' : ''}>
                       <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
-                        <span style="font-weight:800; font-size:0.78rem;">${pol.name}</span>
+                        <span class="pol-name" style="font-weight:800; font-size:0.78rem;">${pol.name}</span>
                         <span class="badge-tag" style="background:${pol.c.startsWith('+') ? '#064E3B' : '#4C0519'}; color:${pol.c.startsWith('+') ? '#6EE7B7' : '#FDA4AF'};">C${pol.c}</span>
                       </div>
-                      <div style="font-size:0.68rem; color:var(--text-sub); margin-top:4px;">${pol.sub}</div>
+                      <div class="pol-sub" style="font-size:0.68rem; color:var(--text-sub); margin-top:4px;">${pol.sub}</div>
                     </button>
                   `).join('')}
                 </div>
               </div>
 
-              <button class="btn-gold ${state.rushLeft > 0 ? 'btn-rush' : ''}" style="margin-top:14px;" data-act="spin" ${state.spinning || state.modalQueue.length > 0 ? 'disabled' : ''}>
-                ⚔️ ${state.spinning ? (state.kbdStarted ? 'キャント継続中…！' : 'トレーニング中…！') : `TURN ${state.turn} スロットを回す（SPIN）`}
-              </button>
+              <div class="spin-dock" style="margin-top:14px;">
+                <button class="btn-gold ${state.rushLeft > 0 ? 'btn-rush' : ''}" data-act="spin" ${state.spinning || state.modalQueue.length > 0 ? 'disabled' : ''}>
+                  ⚔️ ${state.spinning ? (state.kbdStarted ? 'キャント継続中…！' : 'トレーニング中…！') : `TURN ${state.turn} スロットを回す（SPIN）`}
+                </button>
+              </div>
             </div>
 
             <!-- Logs -->
