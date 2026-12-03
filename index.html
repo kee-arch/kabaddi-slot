@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>カバディ人生スロット v5.0 (KABADDI LIFE SLOT)</title>
-  <meta name="description" content="全12回転（＋45歳延長）で刻むカバディ人生シミュレーション。環境ガチャ・強豪ベンチ外試練・プロ到達率0.35%の現実・通算スタッツ＆レーティング算出対応。" />
+  <title>カバディ人生スロット (KABADDI LIFE SLOT)</title>
+  <meta name="description" content="12回転（＋ベテラン延長）で刻む、あなたのカバディ一代記。" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet" />
@@ -68,18 +68,6 @@
     }
     .hbtn:hover { border-color: var(--gold); background: rgba(51, 65, 85, 0.95); }
     .hbtn.on { background: rgba(232, 180, 0, 0.22); border-color: var(--gold); color: var(--gold-light); }
-
-    .demo-bar {
-      background: rgba(66, 24, 6, 0.94);
-      border-top: 1px solid rgba(245, 158, 11, 0.45);
-      padding: 8px 0; font-size: 0.72rem;
-    }
-    .demo-flex { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-    .demo-flex label { display: inline-flex; align-items: center; gap: 4px; color: #FDE68A; font-weight: 700; }
-    .demo-flex select {
-      background: #080C18; border: 1px solid rgba(245, 158, 11, 0.55);
-      border-radius: 7px; padding: 3px 7px; font-size: 0.72rem; color: #fff;
-    }
 
     main { padding: 18px 0 54px; }
     .panel {
@@ -151,7 +139,7 @@
       background: rgba(7, 11, 22, 0.78); border: 1.5px solid rgba(100, 116, 139, 0.35);
       display: flex; flex-direction: column; justify-content: space-between;
     }
-    .opt-card:hover { border-color: rgba(232, 180, 0, 0.55); }
+    .opt-card:hover:not(:disabled) { border-color: rgba(232, 180, 0, 0.55); }
     .opt-card.sel {
       background: linear-gradient(135deg, rgba(122, 28, 46, 0.78), rgba(18, 27, 50, 0.94));
       border-color: var(--gold);
@@ -236,12 +224,6 @@
       display: inline-block; padding: 2px 8px; border-radius: 999px;
       font-size: 0.68rem; font-weight: 800;
     }
-    .toast {
-      position: fixed; bottom: 20px; right: 20px; z-index: 70;
-      background: #064E3B; border: 1.5px solid #34D399; color: #ECFDF5;
-      padding: 10px 16px; border-radius: 12px; font-size: 0.8rem; font-weight: 800;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
-    }
     .confetti-wrap {
       pointer-events: none; position: fixed; inset: 0; z-index: 60; overflow: hidden;
     }
@@ -267,16 +249,22 @@
       'use strict';
 
       // ======================================================================
-      // 1. 定数・マスタ定義（v5.0 完全架空名称・定義制約準拠）
+      // 1. 定数・マスタ定義（C-KBD-06 準拠：較正定数の冒頭分離）
       // ======================================================================
+      const RATE_BASE = 6.0;
+      const RATE_C = 8;
+      const CLEAN_W = 2;
+      const RW = { tp: 0.30, b: 0.20, third: 0.25, caught: -0.30 };
+      const AW = { ds: 0.25, lo: 0.20, st: 0.30, cl: -0.20, df: -0.10 };
+
       const STAT_KEYS = ['AGI', 'PHY', 'RCH', 'CNT', 'IQ', 'MNT'];
       const STAT_META = {
-        AGI: { label: '機動力', desc: 'ステップ・切り返し・チェイス速度' },
-        PHY: { label: 'フィジカル', desc: 'ストラグル突破・単独タックル制圧力' },
-        RCH: { label: 'リーチ・柔軟', desc: 'トゥタッチ・ボーナス・ダイブ射程' },
-        CNT: { label: 'キャント・肺活量', desc: '30秒維持・後半耐性・キャント切れ回避' },
-        IQ:  { label: '戦術眼', desc: '3rd判断・戦略的空レイド・被クリーン抑制' },
-        MNT: { label: 'メンタル', desc: 'スーパータックル・初動チャージ・勝負強さ' }
+        AGI: { label: '機動力', preLabel: '機動力', desc: 'ステップ・切り返し・チェイス速度' },
+        PHY: { label: 'フィジカル', preLabel: 'フィジカル', desc: 'ストラグル突破・単独タックル制圧力' },
+        RCH: { label: 'リーチ・柔軟', preLabel: 'リーチ・柔軟', desc: 'トゥタッチ・ボーナス・ダイブ射程' },
+        CNT: { label: 'キャント・肺活量', preLabel: '心肺・持久力', desc: '30秒維持・後半耐性・キャント切れ回避' },
+        IQ:  { label: '戦術眼', preLabel: '状況判断', desc: '3rd判断・戦略的空レイド・被クリーン抑制' },
+        MNT: { label: 'メンタル', preLabel: 'メンタル', desc: 'スーパータックル・初動チャージ・勝負強さ' }
       };
 
       const POSITIONS = {
@@ -309,40 +297,40 @@
       // 守備7技（大文字英語固定）
       const ANTI_TECHS = ['CHAIN', 'TACKLE', 'DIVE', 'CHASE', 'BACK CATCH', 'COUNTER', 'BLOCK'];
 
-      // 前世部活 18種
+      // 前世部活 18種（culture: 1は文化系・非運動部）
       const PAST_CLUBS = [
-        { id: 'baseball',  name: '野球部',           bonus: { PHY: 8, AGI: 6, MNT: 8 },  trait: '下半身粘り＆勝負勘' },
-        { id: 'soccer',    name: 'サッカー部',       bonus: { AGI: 10, CNT: 8, IQ: 4 },  trait: '加減速ステップ＆視野' },
-        { id: 'tennis',    name: 'テニス部',         bonus: { AGI: 10, RCH: 7, IQ: 5 },  trait: '反復横跳び＆切り返し' },
-        { id: 'bball',     name: 'バスケットボール部', bonus: { AGI: 9, RCH: 7, IQ: 6 },   trait: '空間把握＆フェイント' },
-        { id: 'volley',    name: 'バレーボール部',   bonus: { RCH: 11, AGI: 6, IQ: 5 },  trait: '最高到達点＆ブロック感' },
-        { id: 'track',     name: '陸上競技部',       bonus: { AGI: 12, CNT: 6, RCH: 4 }, trait: '爆発的初速スプリント' },
-        { id: 'swim',      name: '水泳部',           bonus: { CNT: 12, RCH: 6, PHY: 4 }, trait: '超肺活量＆柔軟可動域' },
-        { id: 'judo',      name: '柔道部',           bonus: { PHY: 12, MNT: 6, IQ: 4 },  trait: '組み際制圧＆体幹剛性' },
-        { id: 'wrestling', name: 'レスリング部',     bonus: { PHY: 11, AGI: 6, MNT: 5 }, trait: '低重心アンクルタックル' },
-        { id: 'rugby',     name: 'ラグビー部',       bonus: { PHY: 11, MNT: 7, CNT: 4 }, trait: 'ストラグル帰還推進力' },
-        { id: 'handball',  name: 'ハンドボール部',   bonus: { AGI: 8, PHY: 7, RCH: 7 },  trait: '飛び込み＆サイドステップ' },
-        { id: 'badminton', name: 'バドミントン部',   bonus: { AGI: 10, RCH: 8, CNT: 4 }, trait: '前後ランジ＆俊敏反応' },
-        { id: 'tableten',  name: '卓球部',           bonus: { AGI: 9, IQ: 9, MNT: 4 },   trait: '反射神経＆フェイント読み' },
-        { id: 'kendo',     name: '剣道部',           bonus: { MNT: 9, IQ: 8, AGI: 5 },   trait: '間合い管理＆初動の踏み込み' },
-        { id: 'gymnast',   name: '体操部',           bonus: { RCH: 10, AGI: 8, PHY: 4 }, trait: '空中ボディバランス' },
-        { id: 'karate',    name: '空手道部',         bonus: { AGI: 8, MNT: 8, RCH: 6 },  trait: '遠間からの突き・トゥタッチ' },
-        { id: 'brass',     name: '吹奏楽部',         bonus: { CNT: 13, IQ: 6, MNT: 3 },  trait: '30秒無呼吸ロングキャント' },
-        { id: 'home',      name: '帰宅部（ゲーム勢）', bonus: { IQ: 12, MNT: 6, CNT: 4 },  trait: 'フレーム単位の戦術解析' }
+        { id: 'baseball',  name: '野球部',             bonus: { PHY: 8, AGI: 6, MNT: 8 },  trait: '下半身粘り＆勝負勘', culture: 0 },
+        { id: 'soccer',    name: 'サッカー部',         bonus: { AGI: 10, CNT: 8, IQ: 4 },  trait: '加減速ステップ＆視野', culture: 0 },
+        { id: 'tennis',    name: 'テニス部',           bonus: { AGI: 10, RCH: 7, IQ: 5 },  trait: '反復横跳び＆切り返し', culture: 0 },
+        { id: 'bball',     name: 'バスケットボール部', bonus: { AGI: 9, RCH: 7, IQ: 6 },   trait: '空間把握＆フェイント', culture: 0 },
+        { id: 'volley',    name: 'バレーボール部',     bonus: { RCH: 11, AGI: 6, IQ: 5 },  trait: '最高到達点＆ブロック感', culture: 0 },
+        { id: 'track',     name: '陸上競技部',         bonus: { AGI: 12, CNT: 6, RCH: 4 }, trait: '爆発的初速スプリント', culture: 0 },
+        { id: 'swim',      name: '水泳部',             bonus: { CNT: 12, RCH: 6, PHY: 4 }, trait: '超肺活量＆柔軟可動域', culture: 0 },
+        { id: 'judo',      name: '柔道部',             bonus: { PHY: 12, MNT: 6, IQ: 4 },  trait: '組み際制圧＆体幹剛性', culture: 0 },
+        { id: 'wrestling', name: 'レスリング部',       bonus: { PHY: 11, AGI: 6, MNT: 5 }, trait: '低重心アンクルタックル', culture: 0 },
+        { id: 'rugby',     name: 'ラグビー部',         bonus: { PHY: 11, MNT: 7, CNT: 4 }, trait: 'ストラグル帰還推進力', culture: 0 },
+        { id: 'handball',  name: 'ハンドボール部',     bonus: { AGI: 8, PHY: 7, RCH: 7 },  trait: '飛び込み＆サイドステップ', culture: 0 },
+        { id: 'badminton', name: 'バドミントン部',     bonus: { AGI: 10, RCH: 8, CNT: 4 }, trait: '前後ランジ＆俊敏反応', culture: 0 },
+        { id: 'tableten',  name: '卓球部',             bonus: { AGI: 9, IQ: 9, MNT: 4 },   trait: '反射神経＆フェイント読み', culture: 0 },
+        { id: 'kendo',     name: '剣道部',             bonus: { MNT: 9, IQ: 8, AGI: 5 },   trait: '間合い管理＆初動の踏み込み', culture: 0 },
+        { id: 'gymnast',   name: '体操部',             bonus: { RCH: 10, AGI: 8, PHY: 4 }, trait: '空中ボディバランス', culture: 0 },
+        { id: 'karate',    name: '空手道部',           bonus: { AGI: 8, MNT: 8, RCH: 6 },  trait: '遠間からの突き・トゥタッチ', culture: 0 },
+        { id: 'brass',     name: '吹奏楽部',           bonus: { CNT: 13, IQ: 6, MNT: 3 },  trait: '30秒無呼吸ロングキャント', culture: 1 },
+        { id: 'home',      name: '帰宅部（ゲーム勢）', bonus: { IQ: 12, MNT: 6, CNT: 4 },  trait: 'フレーム単位の戦術解析', culture: 1 }
       ];
 
-      // 完全架空クラブマスタ（v5.0 ベンチ外閾値・多様なクラブ生態系）
+      // 完全架空クラブマスタ
       const CLUBS = {
         jr_kbd:     { id: 'jr_kbd', name: '私立蒼陵中学カバディ部', env: 1.08, benchEnv: 1.0, req: 0, condExtra: 0, matchMult: 1.05 },
         hs_kbd:     { id: 'hs_kbd', name: '私立蒼陵高校カバディ愛好会', env: 1.09, benchEnv: 1.0, req: 0, condExtra: 0, matchMult: 1.08 },
-        uni_strong: { id: 'uni_strong', name: '帝都体育大学（アンタッチャブルズ）', env: 1.12, benchEnv: 0.72, reqByTurn: { 4: 38, 5: 45, 6: 52, 7: 58 }, condExtra: 5, matchMult: 1.0 },
+        uni_strong: { id: 'uni_strong', name: '帝都体育大学（アンタッチャブルズ）', env: 1.12, benchEnv: 0.72, reqByTurn: { 4: 38, 5: 45, 6: 52, 7: 58 }, condExtra: 5, matchMult: 1.0, pBonus: 5 },
         uni_mid:    { id: 'uni_mid', name: '東都ライノス大学（CR/CV/SE分業）', env: 1.02, benchEnv: 1.02, req: 22, condExtra: 0, matchMult: 1.15 },
-        soc_div1:   { id: 'soc_div1', name: 'ヴァジュラ東京KC（国内1部強豪）', env: 1.14, benchEnv: 0.70, req: 68, condExtra: 5, matchMult: 1.0 },
+        soc_div1:   { id: 'soc_div1', name: 'ヴァジュラ東京KC（国内1部強豪）', env: 1.14, benchEnv: 0.70, req: 68, condExtra: 5, matchMult: 1.0, pBonus: 5 },
         soc_dev:    { id: 'soc_dev', name: 'V・ガーディアンズ（1部傘下・若手育成）', env: 1.04, benchEnv: 1.04, req: 35, condExtra: 0, matchMult: 1.15, autoPromote: true },
-        soc_ob:     { id: 'soc_ob', name: '自由ヶ丘OBカバディ会（伝統OB連携）', env: 1.05, benchEnv: 1.05, req: 0, condExtra: 0, matchMult: 1.08, iqBonus: 2 },
+        soc_ob:     { id: 'soc_ob', name: '自由ヶ丘OBカバディ会（伝統OB連携）', env: 1.05, benchEnv: 1.05, req: 0, condExtra: 0, matchMult: 1.08, iqBonus: 2, pBonus: 3 },
         soc_joint:  { id: 'soc_joint', name: '北越常陸ユナイテッド（複数県合同・7人参戦）', env: 1.00, benchEnv: 1.00, req: 0, condExtra: 3, matchMult: 1.25, sevenMan: true },
         soc_sunday: { id: 'soc_sunday', name: '西東京サンデーズ（日曜夜・20〜50代多世代）', env: 0.96, benchEnv: 0.96, req: 0, condExtra: -3, matchMult: 0.95, iqBonus: 2, halfInjury: true },
-        india_dojo: { id: 'india_dojo', name: 'ハリヤナ武者修行道場（単身渡印）', env: 1.25, benchEnv: 1.25, req: 0, condExtra: 10, matchMult: 1.12, india: true }
+        india_dojo: { id: 'india_dojo', name: 'ハリヤナ武者修行道場（単身渡印）', env: 1.25, benchEnv: 1.25, req: 0, condExtra: 10, matchMult: 1.12, india: true, pBonus: 3 }
       };
 
       const PRO_TEAMS_M = [
@@ -382,7 +370,7 @@
         { turn: 1,  ageNum: 14, age: '13〜15歳', label: '中学1〜3年', title: '中学部活期' },
         { turn: 2,  ageNum: 16, age: '16〜17歳', label: '高校1〜2年', title: '高校前期・基礎構築' },
         { turn: 3,  ageNum: 18, age: '18歳',     label: '高校3年',    title: '高校集大成・進路の岐路' },
-        { turn: 4,  ageNum: 19, age: '19歳',     label: '大学1年',    title: '新人戦＆キャント習得' },
+        { turn: 4,  ageNum: 19, age: '19歳',     label: '大学1年',    title: '新人戦＆基礎習得' },
         { turn: 5,  ageNum: 20, age: '20歳',     label: '大学2年',    title: '東西学生大会＆公式マット適応' },
         { turn: 6,  ageNum: 21, age: '21歳',     label: '大学3年',    title: '主力期・チャレンジカップ' },
         { turn: 7,  ageNum: 22, age: '22歳',     label: '大学4年',    title: '全国大学王座「カレッジクラウン」' },
@@ -465,24 +453,16 @@
       // ======================================================================
       const state = {
         screen: 'setup', // 'setup' | 'playing' | 'auction' | 'result'
-        demoOpen: new URLSearchParams(window.location.search).has('demo'),
         specModal: false,
-        toastMsg: '',
 
-        // 検証用オーバーライド
-        demoSetting: 0,     // 0=自然抽選, 1..6
-        demoStart: 'auto',  // 'auto' | 'jr' | 'hs' | 'uni' | 'soc'
-        demoRush: false,
-        demoAuction: false,
-        demoProTier: 0,     // 0=自然抽選, 1..4
-
-        // 初期設定
+        // 初期設定（再プレイ時は完全初期化）
         playerName: '',
         gender: 'M',        // 'M' | 'F'
         physique: 'random', // 'random' | 'small' | 'standard' | 'tall'
         heightCm: 173,
         physiqueType: 'standard',
-        posCode: 'R',
+        apt: null,          // 4軸身体資質 { q, mult, axisG, init, caughtAdj, cleanAdj, injAdj, tag, feel, rank }
+        posCode: '',        // 初期は未選択（選択必須）
         pastClubId: 'random',
 
         // キャリア進行状態
@@ -499,6 +479,8 @@
         isBench: false,
         benchTurns: 0,
         activeKbdTurns: 0,
+        rehabTurns: 0,
+        lightInjuryTurns: 0,
 
         stats: { AGI: 15, PHY: 15, RCH: 15, CNT: 15, IQ: 15, MNT: 15 },
         condition: 100,
@@ -506,6 +488,8 @@
         nextBoost: 0,
         injury: 'none',     // 'none' | 'light' | 'heavy'
         injuryCount: 0,
+        heavyInjuryCount: 0,
+        commuteCost: 0,
         rushLeft: 0,
 
         matStatus: 'none',  // 'none' | 'ok' | 'fail'
@@ -518,19 +502,19 @@
         matchMult: 1.0,
 
         titleBonus: 0,
-        titles: [],         // 'college_win','gkc_win','gkc_award','asia_rep','asia_medal','nyp_pro'
+        titles: [],         // 'hs_win','college_win','gkc_win','gkc_award','asia_rep','asia_medal','nyp_pro'
         bestStage: '部活鍛錬期',
 
-        // プロ関連（v5.0 厳格仕様）
-        proHistory: null,   // { league, team, lakh, jpyMan, tier, tierLabel, proMatches, retained }
+        // プロ関連
+        proHistory: null,   // { league, team, lakh, jpyMan, tier, tierLabel, proMatches, retained, desc }
         auction: null,
 
         // リール＆UI演出
         spinning: false,
-        reels: STAT_KEYS.map((k) => ({ key: k, colorId: 0, delta: 0, done: true })),
+        reels: STAT_KEYS.map((k) => ({ key: k, colorId: 0, delta: 0, done: true, init: true })),
         shake: false,
         confetti: false,
-        modal: null,
+        modalQueue: [],
         logs: [],
 
         // 結果タブ
@@ -539,15 +523,18 @@
         cardDataUrl: null
       };
 
-      function showToast(msg) {
-        state.toastMsg = msg;
+      function resetToSetup() {
+        state.screen = 'setup';
+        state.playerName = '';
+        state.gender = 'M';
+        state.physique = 'random';
+        state.posCode = '';
+        state.pastClubId = 'random';
+        state.modalQueue = [];
+        state.auction = null;
+        state.report = null;
+        state.cardDataUrl = null;
         render();
-        setTimeout(() => {
-          if (state.toastMsg === msg) {
-            state.toastMsg = '';
-            render();
-          }
-        }, 2300);
       }
 
       function triggerConfetti() {
@@ -560,7 +547,7 @@
       }
 
       // ======================================================================
-      // 4. 数理モデル・判定関数群
+      // 4. 数理モデル・体格×4軸身体資質ガチャ・判定関数群
       // ======================================================================
       function calcRoleScore(st, posCode) {
         const w = POSITIONS[posCode].weights;
@@ -586,7 +573,6 @@
       }
 
       function drawSetting() {
-        if (state.demoSetting >= 1 && state.demoSetting <= 6) return state.demoSetting;
         const r = Math.random() * 100;
         let acc = 0;
         for (const it of SETTING_PROBS) {
@@ -610,24 +596,83 @@
         return base;
       }
 
-      function rollPhysique(gender, choice) {
+      // 体格 × 4軸身体資質ガチャ（資質次第でどの体格でも怪物にも苦戦型にもなる）
+      function rollPhysiqueAndAptitude(gender, choice) {
         let pType = choice;
         if (pType === 'random') pType = pick(['small', 'standard', 'standard', 'tall']);
         let h = 172;
         if (gender === 'M') {
-          if (pType === 'small') h = randInt(158, 166);
-          else if (pType === 'standard') h = randInt(168, 177);
-          else h = randInt(179, 191);
+          if (pType === 'small') h = randInt(156, 165);
+          else if (pType === 'standard') h = randInt(167, 177);
+          else h = randInt(179, 192);
         } else {
-          if (pType === 'small') h = randInt(147, 154);
-          else if (pType === 'standard') h = randInt(156, 164);
-          else h = randInt(166, 176);
+          if (pType === 'small') h = randInt(146, 153);
+          else if (pType === 'standard') h = randInt(155, 164);
+          else h = randInt(166, 178);
         }
-        return { pType, h };
+
+        const drawQ = () => {
+          const r = Math.random() * 100;
+          if (r < 8) return -2;
+          if (r < 28) return -1;
+          if (r < 62) return 0;
+          if (r < 84) return 1;
+          if (r < 96) return 2;
+          return 3;
+        };
+        const q = { SNAP: drawQ(), FLEX: drawQ(), CORE: drawQ(), LUNG: drawQ() };
+        const sum = q.SNAP + q.FLEX + q.CORE + q.LUNG;
+
+        let mult = 1.0, tag = '標準的な身体資質', feel = 'クセのない素直な身体つきだ。';
+        const init = { AGI: 0, PHY: 0, RCH: pType === 'tall' ? 3 : pType === 'small' ? -2 : 0, CNT: 0, IQ: 0, MNT: 0 };
+        let caughtAdj = 0, cleanAdj = 0, injAdj = 0;
+
+        if (pType === 'small' && q.SNAP >= 2 && (q.FLEX >= 1 || q.CORE >= 1)) {
+          mult = 1.07; tag = '超低重心の小さな怪物';
+          feel = '小柄ながら驚くほど低い姿勢と爆発的な一歩目を持っている！';
+          init.AGI += 6; init.RCH += 3; init.PHY += 3; caughtAdj = -0.025;
+        } else if (pType === 'small' && q.SNAP <= -1 && q.CORE <= -1) {
+          mult = 0.92; tag = 'リーチ難・当たり負け体質';
+          feel = '小柄なうえに当たりが軽く、接触すると押し込まれやすそうだ…';
+          init.PHY -= 4; init.RCH -= 4; caughtAdj = 0.04;
+        } else if (pType === 'tall' && (q.FLEX >= 2 || q.SNAP >= 2)) {
+          mult = 1.08; tag = 'しなる規格外の長躯';
+          feel = '恵まれた長身に鞭のような柔軟性が宿っている！';
+          init.RCH += 6; init.AGI += 3; init.PHY += 3; cleanAdj = -0.025;
+        } else if (pType === 'tall' && q.FLEX <= -1 && q.SNAP <= -1) {
+          mult = 0.91; tag = '腰高の持て余した巨躯';
+          feel = '上背はあるが腰が高く、懐へ潜り込まれると脆さがありそうだ…';
+          init.AGI -= 5; init.IQ -= 2; cleanAdj = 0.045; injAdj = 0.05;
+        } else if (sum >= 6) {
+          mult = 1.07; tag = '欠点なき黄金比ボディ';
+          feel = '全身のバネと心肺に抜群の資質を感じる！';
+        } else if (sum >= 4) {
+          mult = 1.04; tag = '恵まれた運動資質';
+          feel = 'しなやかな身のこなしと高い潜在力を秘めている！';
+        } else if (sum >= 1) {
+          mult = 1.02; tag = 'バランスの良い好資質';
+          feel = '全体的にキレがあり、順調に身体が仕上がりそうだ。';
+        } else if (sum <= -4) {
+          mult = 0.92; tag = '器用貧乏・晩成型';
+          feel = '身体の使い方が硬く、反復と戦術理解が鍵になりそうだ。';
+        } else if (sum <= -2) {
+          mult = 0.96; tag = 'やや硬さの残る身体';
+          feel = '少し動きに硬さはあるが、鍛錬次第で十分に戦える身体だ。';
+        }
+
+        const axisG = {
+          AGI: 1 + q.SNAP * 0.03,
+          RCH: 1 + q.FLEX * 0.03,
+          PHY: 1 + q.CORE * 0.03,
+          CNT: 1 + q.LUNG * 0.03,
+          IQ: 1.0,
+          MNT: 1.0
+        };
+        const rank = sum >= 6 ? 'SS' : sum >= 4 ? 'S' : sum >= 1 ? 'A' : sum >= -1 ? 'B' : sum >= -3 ? 'C' : 'D';
+        return { pType, h, q, mult, axisG, init, caughtAdj, cleanAdj, injAdj, tag, feel, rank };
       }
 
       function rollProTier() {
-        if (state.demoProTier >= 1 && state.demoProTier <= 4) return state.demoProTier;
         const r = Math.random() * 100;
         if (r < 45) return 1;      // 45%: 帯同・ベンチ外 0試合・1季満了
         if (r < 85) return 2;      // 40%: スポット出場 1〜5試合・1季満了
@@ -674,17 +719,20 @@
 
       // ======================================================================
       // 5. 通算スタッツ＆キャリアレーティング生成（定義制約 100% 厳守）
-      //    ※「ボーナス依存度」は一切算出・出力しない
-      // ======================================================================
+            // ======================================================================
       function generateCareerStats() {
         const st = state.stats;
         const pos = POSITIONS[state.posCode];
+        const apt = state.apt;
 
-        // 実働ターン数とベンチ外回数から出場試合数 M を算出
-        const effectiveTurns = Math.max(1, state.activeKbdTurns - state.benchTurns * 0.68);
+        // 実働ターンから長期リハビリ・ベンチ外・軽傷分を正確に減算して出場試合数 M を算出
+        const effectiveTurns = Math.max(
+          0.7,
+          state.activeKbdTurns - state.rehabTurns - state.benchTurns * 0.68 - state.lightInjuryTurns * 0.30
+        );
         let baseM = Math.round(effectiveTurns * randInt(6, 8) * state.matchMult);
         if (state.proHistory) baseM += state.proHistory.proMatches;
-        const M = Math.max(4, baseM);
+        const M = Math.max(2, baseM);
 
         // 二刀流起用時はD登録でもレイド本数増加
         const rPerMatch = state.surpriseTwoWay && (state.posCode === 'DC' || state.posCode === 'DV')
@@ -695,26 +743,25 @@
         const N = Math.max(1, Math.round(M * rPerMatch * (0.94 + Math.random() * 0.12)));
         const matAdj = state.matStatus === 'ok' ? -0.015 : state.matStatus === 'fail' ? 0.015 : 0;
         const pCaught = clamp(
-          0.36 - 0.0012 * st.AGI - 0.0010 * st.PHY - 0.0008 * st.CNT + matAdj,
-          0.08, 0.42
+          0.36 - 0.0012 * st.AGI - 0.0010 * st.PHY - 0.0008 * st.CNT + matAdj + apt.caughtAdj,
+          0.08, 0.46
         );
         const Caught = clamp(Math.round(N * pCaught), 0, N);
         const Ret = N - Caught;
 
-        // 戦略的エンプティ率 0.40〜0.52 前後に自然収束させる
         const pScoreGivenRet = clamp(
           0.22 + 0.0026 * st.AGI + 0.0019 * st.RCH + 0.0010 * st.IQ,
           0.16, 0.64
         );
         const S = clamp(Math.round(Ret * pScoreGivenRet), 0, Ret);
         const Empty = Ret - S;
-        const nonEmpty = N - Empty; // = S + Caught
+        const nonEmpty = N - Empty;
 
         const multiRate = clamp(0.02 + 0.0018 * st.AGI + 0.0015 * st.PHY, 0.02, 0.30);
-        const TP = S + Math.max(0, Math.round(S * multiRate)); // 必ず TP >= S
+        const TP = S + Math.max(0, Math.round(S * multiRate));
 
         const tallBonus = state.physiqueType === 'tall' ? 0.03 : state.physiqueType === 'small' ? -0.01 : 0;
-        const bRateRaw = clamp(0.02 + 0.0017 * st.RCH + 0.0009 * st.AGI + tallBonus, 0.01, 0.24);
+        const bRateRaw = clamp(0.02 + 0.0017 * st.RCH + 0.0009 * st.AGI + tallBonus + apt.q.FLEX * 0.01, 0.01, 0.24);
         const B = Math.max(0, Math.round(N * bRateRaw));
 
         const third_N = Math.max(1, Math.round(N * 0.16));
@@ -726,9 +773,10 @@
 
         const totalPts = TP + B;
         const atkSuccRate = nonEmpty > 0 ? (S / nonEmpty) * 100 : 0;
+        const atkRawRate = N > 0 ? (S / N) * 100 : 0;
         const survRate = N > 0 ? (Ret / N) * 100 : 0;
         const emptyRate = N > 0 ? (Empty / N) * 100 : 0;
-        const bonusGetRate = N > 0 ? (B / N) * 100 : 0; // ボーナス取得率 (B/N)
+        const bonusGetRate = N > 0 ? (B / N) * 100 : 0;
         const thirdRate = third_N > 0 ? (third_S / third_N) * 100 : 0;
         const raidEV = N > 0 ? totalPts / N : 0;
 
@@ -736,7 +784,7 @@
         const Ch = Math.max(1, Math.round(M * pos.c_pos * (0.94 + Math.random() * 0.12)));
         let pDS = clamp(0.14 + 0.0022 * st.PHY + 0.0018 * st.IQ + 0.0012 * st.MNT, 0.12, 0.58);
         let pLO = clamp(0.02 + 0.0006 * st.IQ, 0.02, 0.09);
-        let pCl = clamp(0.42 - 0.0022 * st.IQ - 0.0015 * st.AGI - 0.0010 * st.PHY, 0.05, 0.45);
+        let pCl = clamp(0.42 - 0.0022 * st.IQ - 0.0015 * st.AGI - 0.0010 * st.PHY - apt.q.FLEX * 0.02 + apt.cleanAdj, 0.05, 0.46);
 
         const pSum = pDS + pLO + pCl;
         if (pSum > 0.92) {
@@ -752,9 +800,8 @@
           else if (LO_def > 0) LO_def--;
           else if (DS > 0) DS--;
         }
-        const DF = Ch - DS - Cl - LO_def; // >= 0
+        const DF = Ch - DS - Cl - LO_def;
 
-        // 守備7技配分（体格・ポジション反映、合計 = DS）
         const smallBoost = state.physiqueType === 'small' ? 1.3 : 1.0;
         const tallBlock = state.physiqueType === 'tall' ? 1.3 : 1.0;
         const wTech = {
@@ -785,7 +832,6 @@
         }
         const topTech = sortedT.reduce((best, k) => (techCounts[k] > techCounts[best] ? k : best), sortedT[0]);
 
-        // シャノン情報エントロピー：技多様性 (bits)
         let techDiversityBits = 0;
         if (DS > 0) {
           ANTI_TECHS.forEach((k) => {
@@ -800,48 +846,43 @@
         );
 
         const defSuccRate = Ch > 0 ? (DS / Ch) * 100 : 0;
+        const defFailRate = Ch > 0 ? (DF / Ch) * 100 : 0;
         const cleanRate = Ch > 0 ? (Cl / Ch) * 100 : 0;
-        const weightedFail = Ch > 0 ? ((DF + 2 * Cl) / Ch) * 100 : 0;
+        const weightedFail = Ch > 0 ? ((DF + CLEAN_W * Cl) / Ch) * 100 : 0;
 
-        // --- 3. 1試合あたり正規化レーティング（基準 6.0、縮約定数 c = 8、エンプティ中立） ---
+        // --- 3. 1試合あたり正規化レーティング（C-KBD-06 定数参照） ---
         const nPer = N / M;
-        const dRaid = (0.30 * TP + 0.20 * B + 0.25 * third_S - 0.30 * Caught) / M;
-        const RaidR = clamp(6.0 + dRaid * (nPer / (nPer + 8)), 1.0, 10.0);
+        const dRaid = (RW.tp * TP + RW.b * B + RW.third * third_S + RW.caught * Caught) / M;
+        const RaidR = clamp(RATE_BASE + dRaid * (nPer / (nPer + RATE_C)), 1.0, 10.0);
 
         const chPer = Ch / M;
-        const dAnti = (0.25 * DS + 0.20 * LO_def + 0.30 * ST - 0.20 * Cl - 0.10 * DF) / M;
-        const AntiR = clamp(6.0 + dAnti * (chPer / (chPer + 8)), 1.0, 10.0);
+        const dAnti = (AW.ds * DS + AW.lo * LO_def + AW.st * ST + AW.cl * Cl + AW.df * DF) / M;
+        const AntiR = clamp(RATE_BASE + dAnti * (chPer / (chPer + RATE_C)), 1.0, 10.0);
 
         const Overall = (N / (N + Ch)) * RaidR + (Ch / (N + Ch)) * AntiR;
 
-        const sumTechCheck = ANTI_TECHS.reduce((a, k) => a + techCounts[k], 0);
-        const pass =
-          S >= 0 && S <= Ret && Ret <= N &&
-          TP >= S &&
-          DS + Cl + LO_def <= Ch && DF >= 0 &&
-          ST <= DS && sumTechCheck === DS;
-
         return {
           M, N, Ret, S, Caught, Empty, nonEmpty, TP, B, third_N, third_S,
-          totalPts, atkSuccRate, survRate, emptyRate, bonusGetRate, thirdRate, raidEV,
+          totalPts, atkSuccRate, atkRawRate, survRate, emptyRate, bonusGetRate, thirdRate, raidEV,
           Ch, DS, DF, Cl, LO_def, ST, techCounts, topTech, techDiversityBits,
-          defSuccRate, cleanRate, weightedFail,
-          RaidR, AntiR, Overall, pass
+          defSuccRate, defFailRate, cleanRate, weightedFail,
+          RaidR, AntiR, Overall
         };
       }
 
       // ======================================================================
-      // 6. 38種の固有キャリア名（二つ名）＆獲得称号判定
+      // 6. 固有キャリア名（二つ名）＆獲得称号判定
       // ======================================================================
-      function buildNickname(cs, roleScore, rank) {
+      function buildNickname(cs, roleScore, rank, full45) {
         if (state.proHistory) {
           if (state.proHistory.tier === 4) return '世界最高峰を制した不世出の怪物';
           if (state.proHistory.tier === 3) return '本場プロマットに名を刻んだ開拓者';
           if (state.proHistory.tier === 2) return '世界のコートに爪痕を残した挑戦者';
           return 'プロ契約の扉をこじ開けた先駆者';
         }
-        if (state.maxTurn >= 16) return '45歳現役・不惑のアンクルハンター';
-        if (state.maxTurn >= 14) return '世代を超えて立ちはだかる老獪の壁';
+        if (full45) return '45歳現役・不惑のアンクルハンター';
+        if (state.turn >= 14 && !state.retiredAge) return '世代を超えて立ちはだかる老獪の壁';
+        if (state.retiredAge === 18 && state.titles.includes('hs_win')) return '高校頂点を極めて駆け抜けた青春の疾風';
         if (state.retiredAge === 18) return '青春を駆け抜けた18歳の疾風';
         if (state.retiredAge === 22) return '学生マットに伝説を残した卒業生';
         if (state.titles.includes('asia_medal')) return 'アジアの表彰台に立った日の丸の誇り';
@@ -853,11 +894,12 @@
         if (state.club?.id === 'soc_sunday') return '日曜18時の体育館を支配する仕事人';
         if (state.club?.id === 'soc_ob') return '母校の絆で全日本の番狂わせを起こすOB';
         if (state.club?.id === 'soc_dev') return '育成スクワッドから這い上がった雑草魂';
-        if (state.startEra === 'jr') return '奇跡の3%・中学カバディ部の生き証人';
+        if (state.startEra === 'jr') return '中学カバディ部から歩んだ生え抜きの刃';
         if (state.startEra === 'hs') return '高校愛好会から磨かれた早熟の刃';
         if (state.startEra === 'soc' && rank <= 250) return '23歳遅咲き・他競技遺産のフィジカル怪物';
-        if (state.physiqueType === 'small' && state.posCode === 'DC' && cs.DS >= 90) return '低重心ダイブで足を刈る小柄な処刑人';
-        if (state.physiqueType === 'tall' && cs.B >= 65) return '長身リーチでボーナスラインを射抜く狙撃手';
+        if (state.physiqueType === 'small' && state.apt.q.SNAP >= 2) return '視界の下へ潜り込む超低重心の小さな怪物';
+        if (state.physiqueType === 'tall' && state.apt.q.FLEX >= 2) return '長身と柔軟性を兼ね備えたコートの制圧者';
+        if (state.apt.caughtAdj > 0 || state.apt.cleanAdj > 0) return '体格の壁と向き合い工夫を重ねた努力家';
         if (state.posCode === 'R' && cs.thirdRate >= 56) return 'Do-or-Dieの極限を喰らう3rdレイドの鬼';
         if (state.posCode === 'R' && cs.emptyRate >= 38 && state.stats.IQ >= 82) return '時計と点差を支配する戦略的エンプティの司令塔';
         if (state.posCode === 'DC' && cs.ST >= 18) return '守備3人以下で牙を剥くスーパータックル職人';
@@ -876,7 +918,7 @@
         return '週末のマットに情熱を注ぎ続けた誇り高き競技者';
       }
 
-      function buildBadges(cs) {
+      function buildBadges(cs, full45) {
         const b = [];
         const push = (name, desc, tier) => b.push({ name, desc, tier });
 
@@ -887,23 +929,23 @@
         else if (state.titles.includes('asia_rep')) push('日の丸のキャント', '大陸選手権の日本代表メンバー選出', 'rainbow');
         if (state.titles.includes('gkc_win')) push('GKC全日本王者', '学生・社会人が激突する国内最高峰大会を制覇', 'gold');
         if (state.titles.includes('college_win')) push('カレッジクラウン覇者', '全国大学カバディ王座の頂点に君臨', 'gold');
+        if (state.titles.includes('hs_win')) push('高校カバディ日本一', '全国高校カバディ選手権で主力として優勝', 'gold');
 
-        if (state.startEra === 'jr') push('中学デビューの希少種', '上位3%の中学カバディ部出身エリート', 'gold');
-        if (state.startEra === 'soc') push('社会人からの電撃転向', '23歳で前世2.15倍変換を果たした遅咲き型', 'blue');
+        if (state.startEra === 'jr') push('中学デビューの希少種', '中学カバディ部から歩み始めたエリート', 'gold');
+        if (state.startEra === 'soc') push('社会人からの電撃転向', '23歳で他競技の蓄積を花開かせた遅咲き型', 'blue');
         if (state.sevenManExp) push('7人ギリギリ参戦の鉄人', '交代要員ゼロ・被ローナー危機を戦い抜いた経験', 'blue');
         if (state.southAsiaExp) push('本場ルーツの相棒と共闘', '在日南アジア出身選手から実戦アンティの間合いを吸収', 'blue');
         if (state.surpriseTwoWay) push('D登録の奇襲レイダー', '守備登録ながら攻撃ローテの一角を担った二刀流', 'gold');
         if (state.convertedFrom) push('転向開眼', `${state.convertedFrom}からのポジション転向で新境地を開拓`, 'blue');
-        if (state.maxTurn >= 16) push('45歳現役レジェンド', '肉体の衰えを戦術眼で凌駕し45歳まで第一線完走', 'rainbow');
+        if (full45) push('45歳現役レジェンド', '肉体の衰えを戦術眼で凌駕し45歳まで第一線完走', 'rainbow');
 
         if (cs.B >= 65) push('ボーナスラインの狙撃手', `通算${cs.B}本のボーナスを獲得（取得率${cs.bonusGetRate.toFixed(1)}%）`, 'gold');
         if (cs.thirdRate >= 56 && cs.third_N >= 20) push('Do-or-Die突破王', '3rdレイドの勝負所で高い決定力を発揮', 'gold');
         if (cs.ST >= 16) push('スーパータックル製造機', `守備3人以下の局面で通算${cs.ST}回の2点捕獲`, 'gold');
         if (cs.techDiversityBits >= 2.40 && cs.DS >= 40) push('守備7技のマルチアーティスト', `技多様性 ${cs.techDiversityBits.toFixed(2)} bits の豊富な守備手札`, 'blue');
 
-        // クリーン課題（A-KBD-01 / B-KBD-10 準拠：見えない貢献があっても独立課題として明記）
         if (cs.cleanRate >= 32.0) {
-          push('被クリーン改善課題', `声出しや攻撃貢献の一方でクリーン率${cs.cleanRate.toFixed(1)}%（不作為失点）が独立課題として残った`, 'warn');
+          push('被クリーン改善課題', `声出しや位置修正など見えない貢献の一方でクリーン率${cs.cleanRate.toFixed(1)}%（守備不作為）が独立課題として残った`, 'warn');
         } else if (cs.cleanRate <= 11.0 && cs.Ch >= 150) {
           push('イージータッチ拒否の規律', `クリーン率${cs.cleanRate.toFixed(1)}%に抑え込んだ堅実な間合い管理`, 'blue');
         }
@@ -913,9 +955,10 @@
       }
 
       // ======================================================================
-      // 7. ゲーム進行ロジック
+      // 7. ゲーム進行ロジック（モーダルキュー制御・引退時即時破棄）
       // ======================================================================
       function startGame() {
+        if (!state.posCode) return;
         sound.init();
         sound.spin();
 
@@ -923,19 +966,24 @@
         state.playerName = pName;
         state.setting = drawSetting();
 
-        const phy = rollPhysique(state.gender, state.physique);
-        state.physiqueType = phy.pType;
-        state.heightCm = phy.h;
+        const apt = rollPhysiqueAndAptitude(state.gender, state.physique);
+        state.apt = apt;
+        state.physiqueType = apt.pType;
+        state.heightCm = apt.h;
 
         state.pastClub = state.pastClubId === 'random'
           ? pick(PAST_CLUBS)
           : (PAST_CLUBS.find((c) => c.id === state.pastClubId) || PAST_CLUBS[0]);
 
-        // 初期能力（体格補正反映）
-        const base = { AGI: 15, PHY: 15, RCH: 15, CNT: 15, IQ: 15, MNT: 15 };
-        if (phy.pType === 'small') { base.AGI += 4; base.RCH -= 2; }
-        else if (phy.pType === 'tall') { base.RCH += 5; base.PHY += 2; base.AGI -= 2; }
-        else { base.AGI += 1; base.PHY += 1; base.RCH += 1; }
+        // 初期能力（体格×4軸身体資質補正）
+        const base = {
+          AGI: clamp(15 + apt.q.SNAP * 2 + apt.init.AGI, 10, 120),
+          PHY: clamp(15 + apt.q.CORE * 2 + apt.init.PHY, 10, 120),
+          RCH: clamp(15 + apt.q.FLEX * 2 + apt.init.RCH, 10, 120),
+          CNT: clamp(15 + apt.q.LUNG * 2 + apt.init.CNT, 10, 120),
+          IQ:  clamp(15 + apt.init.IQ, 10, 120),
+          MNT: clamp(15 + apt.init.MNT, 10, 120)
+        };
 
         state.turn = 1;
         state.maxTurn = 12;
@@ -947,10 +995,14 @@
         state.nextBoost = 0;
         state.injury = 'none';
         state.injuryCount = 0;
-        state.rushLeft = state.demoRush ? 3 : 0;
+        state.heavyInjuryCount = 0;
+        state.commuteCost = 0;
+        state.rushLeft = 0;
         state.isBench = false;
         state.benchTurns = 0;
         state.activeKbdTurns = 0;
+        state.rehabTurns = 0;
+        state.lightInjuryTurns = 0;
         state.matStatus = 'none';
         state.sevenManExp = false;
         state.indiaExp = false;
@@ -963,27 +1015,28 @@
         state.titles = [];
         state.proHistory = null;
         state.auction = null;
-        state.modal = null;
+        state.modalQueue = [];
         state.report = null;
         state.cardDataUrl = null;
         state.resTab = 'overview';
-        state.reels = STAT_KEYS.map((k) => ({ key: k, colorId: 0, delta: 0, done: true }));
+        state.reels = STAT_KEYS.map((k) => ({ key: k, colorId: 0, delta: 0, done: true, init: true }));
         state.logs = [];
 
-        // 環境依存の中1カバディ遭遇判定 (3%)
-        const isJrStart = state.demoStart === 'jr' || (state.demoStart === 'auto' && Math.random() < 0.03);
-        const phyLabel = phy.pType === 'small' ? '小柄・低重心' : phy.pType === 'tall' ? '長身・リーチ型' : '標準バランス';
+        const isJrStart = Math.random() < 0.03;
+        const phyLabel = apt.pType === 'small' ? '小柄・低重心' : apt.pType === 'tall' ? '長身・リーチ型' : '標準バランス';
 
         if (isJrStart) {
           state.kbdStarted = true;
           state.startEra = 'jr';
           state.club = CLUBS.jr_kbd;
-          base.AGI += 3; base.CNT += 3; base.IQ += 3;
+          base.AGI = clamp(base.AGI + 3, 10, 120);
+          base.CNT = clamp(base.CNT + 3, 10, 120);
+          base.IQ  = clamp(base.IQ + 3, 10, 120);
           state.stats = base;
           state.bestStage = '私立蒼陵中学カバディ部';
           state.logs.push({
             age: '13歳',
-            text: `【環境ガチャ当選：上位3%】進学先に『${CLUBS.jr_kbd.name}』が存在！身長${phy.h}cm（${phyLabel}）で中1からカバディ人生が開幕！`,
+            text: `進学先に『${CLUBS.jr_kbd.name}』が存在！身長${apt.h}cm（${phyLabel}）。${apt.feel} 中1からカバディ人生が開幕！`,
             cls: 'log-rainbow'
           });
         } else {
@@ -994,7 +1047,7 @@
           state.bestStage = `中学${state.pastClub.name}`;
           state.logs.push({
             age: '13歳',
-            text: `身長${phy.h}cm（${phyLabel}）。中学では『${state.pastClub.name}』に入部（特性：${state.pastClub.trait}）。まだカバディの存在を知らない。`,
+            text: `身長${apt.h}cm（${phyLabel}）。${apt.feel} 中学では『${state.pastClub.name}』に入部（特性：${state.pastClub.trait}）。`,
             cls: ''
           });
         }
@@ -1007,7 +1060,7 @@
         const adds = [];
         Object.entries(state.pastClub.bonus).forEach(([k, v]) => {
           const d = Math.round(v * mult);
-          state.stats[k] = clamp(state.stats[k] + d, 12, 120);
+          state.stats[k] = clamp(state.stats[k] + d, 10, 120);
           adds.push(`${k}+${d}`);
         });
         state.kbdStarted = true;
@@ -1026,16 +1079,40 @@
         state.isBench = req > 0 && pRole < req;
       }
 
-      function finishCareerEarly(age, reasonText) {
+      function retireNow(age, reasonText) {
         state.retiredAge = age;
         state.retiredReason = reasonText;
+        state.modalQueue = [];
         state.logs.push({ age: `${age}歳`, text: `🌸【現役引退】${reasonText}`, cls: 'log-blue' });
-        state.modal = null;
         finalizeReportAndShow();
       }
 
+      function advanceOrEnd() {
+        if (state.retiredAge || state.turn >= state.maxTurn) {
+          finalizeReportAndShow();
+          return;
+        }
+        state.turn += 1;
+        render();
+      }
+
+      function popModal() {
+        state.modalQueue.shift();
+        if (state.modalQueue.length > 0) {
+          const next = state.modalQueue[0];
+          if (next.type === 'launch_auction') {
+            state.modalQueue.shift();
+            launchAuction(next.pRoleNow, next.isMidCareer);
+            return;
+          }
+          render();
+        } else {
+          advanceOrEnd();
+        }
+      }
+
       function executeSpin() {
-        if (state.spinning || state.modal) return;
+        if (state.spinning || state.modalQueue.length > 0) return;
         state.spinning = true;
         sound.spin();
 
@@ -1046,7 +1123,7 @@
         const benchNow = state.kbdStarted && reqNow > 0 && pRoleBefore < reqNow;
         state.isBench = benchNow;
 
-        let envMult = state.club ? (benchNow ? (state.club.benchEnv || 0.72) : state.club.env) : 1.0;
+        const envMult = state.club ? (benchNow ? (state.club.benchEnv || 0.72) : state.club.env) : 1.0;
         const extraRainbow = state.club?.india ? 0.055 : 0;
 
         const boostTargets =
@@ -1060,21 +1137,20 @@
 
         const rolled = STAT_KEYS.map((k) => {
           if (isHeavyRest) {
-            return { key: k, colorId: k === 'IQ' ? 2 : 0, delta: k === 'IQ' ? 6 : 0, done: false };
+            return { key: k, colorId: k === 'IQ' ? 2 : 0, delta: k === 'IQ' ? (state.kbdStarted ? 6 : 3) : 0, done: false, init: false };
           }
           const bProb = (boostTargets.includes(k) ? 0.08 : 0) + state.nextBoost;
           const cId = drawReelColor(state.setting, isRush, bProb, extraRainbow);
           const cMeta = REEL_COLORS[cId];
-          let raw = randInt(cMeta.min, cMeta.max) * envMult;
+          let raw = randInt(cMeta.min, cMeta.max) * state.apt.mult * state.apt.axisG[k] * envMult;
           if (isLight) raw *= 0.6;
           if (isVeteran) {
-            // 30代後半〜45歳サバイバル：身体能力は加齢減衰し、戦術眼IQが伸びる
             if (k === 'AGI' || k === 'PHY') raw = raw * 0.35 - (state.turn - 11) * 1.6;
             else if (k === 'IQ' || k === 'MNT') raw *= 1.15;
             else raw *= 0.65;
           }
           const delta = Math.round(raw);
-          return { key: k, colorId: cId, delta, done: false };
+          return { key: k, colorId: cId, delta, done: false, init: false };
         });
 
         state.reels = rolled;
@@ -1094,30 +1170,35 @@
         });
 
         setTimeout(() => {
-          settleTurnAfterSpin(rolled, benchNow, isHeavyRest, tDef);
+          settleTurnAfterSpin(rolled, benchNow, isHeavyRest, isLight, tDef);
         }, 145 * 6 + 220);
       }
 
-      function settleTurnAfterSpin(rolled, benchNow, wasHeavyRest, tDef) {
+      function settleTurnAfterSpin(rolled, benchNow, wasHeavyRest, wasLight, tDef) {
         rolled.forEach((r) => {
           state.stats[r.key] = clamp(state.stats[r.key] + r.delta, 10, 120);
         });
 
-        // クラブ固有IQボーナス / ベンチ外ビデオ研究IQ+2
         if (state.kbdStarted && state.club?.iqBonus) {
           state.stats.IQ = clamp(state.stats.IQ + state.club.iqBonus, 10, 120);
         }
-        if (benchNow) {
-          state.benchTurns += 1;
-          state.stats.IQ = clamp(state.stats.IQ + 2, 10, 120);
+        if (state.kbdStarted) {
+          state.activeKbdTurns += 1;
+          if (wasHeavyRest) {
+            state.rehabTurns += 1;
+          } else if (benchNow) {
+            state.benchTurns += 1;
+            state.stats.IQ = clamp(state.stats.IQ + 2, 10, 120);
+          } else if (wasLight) {
+            state.lightInjuryTurns += 1;
+          }
         }
-        if (state.kbdStarted) state.activeKbdTurns += 1;
 
         const sumDelta = rolled.reduce((a, b) => a + b.delta, 0);
         if (wasHeavyRest) {
           state.logs.push({
             age: tDef.age,
-            text: `【長期リハビリ＆映像解析】コート外から徹底的に戦術とスタッツを分析（IQ+6、コンディション100回復）。`,
+            text: `【長期リハビリ＆映像解析】コート外から徹底的に戦術とスタッツを分析（IQ+${state.kbdStarted ? 6 : 3}、コンディション100回復）。`,
             cls: 'log-blue'
           });
         } else if (benchNow) {
@@ -1158,75 +1239,92 @@
           }
         }
 
-        // コンディション更新 ＆ 負傷抽選
+        // コンディション更新 ＆ 負傷抽選（Turn 12〜15のベテラン延長期も正しく抽選、前世文化系は自然な名称）
         let nextInjury = 'none';
         if (wasHeavyRest) {
           state.condition = 100;
           state.nextBoost = 0;
         } else if (state.policy === 4) {
-          const rec = 35 - (state.club?.india ? 12 : 0);
+          const rec = 35 + state.apt.q.LUNG * 2 - (state.club?.india ? 12 : 0);
           state.condition = clamp(state.condition + rec, 0, 100);
           state.nextBoost = 0.04;
         } else {
-          const extraC = (state.club?.condExtra || 0) + (state.turn >= 13 ? 8 : 0);
+          const extraC = (state.club?.condExtra || 0) + state.commuteCost + (state.turn >= 13 ? 8 : 0);
           const cost = (state.policy === 3 ? 20 : 15) + extraC;
           const prevCond = state.condition;
           state.condition = clamp(state.condition - cost, 0, 100);
           state.nextBoost = 0;
 
-          let injProb = prevCond >= 60 ? 0 : prevCond >= 40 ? 0.09 : prevCond >= 20 ? 0.24 : 0.46;
+          let injProb = (prevCond >= 60 ? 0 : prevCond >= 40 ? 0.09 : prevCond >= 20 ? 0.24 : 0.46)
+            - state.apt.q.CORE * 0.025 + state.apt.injAdj;
           if (state.turn >= 13) injProb += 0.08;
           if (state.club?.halfInjury) injProb *= 0.5;
 
-          if (state.turn < state.maxTurn && Math.random() < injProb) {
+          if (state.turn < 16 && Math.random() < injProb) {
             sound.warn();
             state.injuryCount += 1;
-            if (Math.random() < 0.68) {
+            if (!state.kbdStarted && state.pastClub.culture === 1) {
               nextInjury = 'light';
               state.logs.push({
                 age: tDef.age,
-                text: `⚠️【軽傷：${pick(['足首捻挫', '突き指', 'マット擦過傷'])}】疲労蓄積で負傷（次ターン成長0.6倍）。`,
+                text: `⚠️【コンディション不良：慢性疲労・腱鞘炎】無理が祟りパフォーマンス低下（次ターン成長0.6倍）。`,
+                cls: 'log-warn'
+              });
+            } else if (!state.kbdStarted || Math.random() < 0.68) {
+              nextInjury = 'light';
+              const injName = state.kbdStarted
+                ? pick(['足首捻挫', '突き指', 'マット擦過傷'])
+                : pick(['肉離れ', '足首捻挫', 'シンスプリント']);
+              state.logs.push({
+                age: tDef.age,
+                text: `⚠️【軽傷：${injName}】疲労蓄積で負傷（次ターン成長0.6倍）。`,
                 cls: 'log-warn'
               });
             } else {
               nextInjury = 'heavy';
+              state.heavyInjuryCount += 1;
               state.logs.push({
                 age: tDef.age,
                 text: `🚨【重傷：膝前十字靭帯（ACL）損傷】長期離脱が発生！次ターンはリハビリ＆戦術研究となる。`,
                 cls: 'log-warn'
               });
+              if (state.turn >= 8 || state.heavyInjuryCount >= 2) {
+                state.modalQueue.push({ type: 'inj_crisis', age: tDef.ageNum });
+              } else if (!state.convertedFrom && !state.surpriseTwoWay && state.turn >= 4) {
+                state.modalQueue.push({ type: 'convert_offer' });
+              }
             }
           }
         }
         state.injury = nextInjury;
 
-        // ストラグルRUSH判定
+        // ストラグルRUSH判定（未開始期は「覚醒ゾーン」表記）
         const goldPlus = rolled.filter((r) => r.colorId >= 4).length;
         let nextRush = Math.max(0, state.rushLeft - 1);
         const rushTriggerProb = (state.policy === 3 ? 0.05 : 0) + (state.turn === 6 && state.kbdStarted ? 0.08 : 0);
-        if (nextRush === 0 && state.turn < state.maxTurn && (goldPlus >= 2 || Math.random() < rushTriggerProb)) {
+        if (nextRush === 0 && state.turn < 16 && (goldPlus >= 2 || Math.random() < rushTriggerProb)) {
           nextRush = randInt(2, 3);
           sound.rush();
           state.logs.push({
             age: tDef.age,
-            text: `🔥【覚醒：ストラグルRUSH突入】キャントが極限のゾーンへ！向こう${nextRush}ターン高確率モード！`,
+            text: state.kbdStarted
+              ? `🔥【覚醒：ストラグルRUSH突入】キャントが極限のゾーンへ！向こう${nextRush}ターン高確率モード！`
+              : `🔥【覚醒：ゾーン突入】心身が研ぎ澄まされた！向こう${nextRush}ターン高確率モード！`,
             cls: 'log-rainbow'
           });
         }
         state.rushLeft = nextRush;
 
-        // 大会・イベント解決
         const pRoleNow = calcRoleScore(state.stats, state.posCode);
 
         // Turn 1終了時：高校進学時の環境依存カバディ遭遇判定 (7.5%)
         if (state.turn === 1 && !state.kbdStarted) {
-          const isHsEnv = state.demoStart === 'hs' || (state.demoStart === 'auto' && Math.random() < 0.075);
-          if (isHsEnv) {
+          if (Math.random() < 0.075) {
             const conv = enterKabaddi('hs', CLUBS.hs_kbd, 1.0);
             state.bestStage = CLUBS.hs_kbd.name;
             state.logs.push({
               age: '16歳',
-              text: `【高校環境ガチャ当選：7.5%】進学した高校に珍しい『${CLUBS.hs_kbd.name}』が存在！前世（${state.pastClub.name}）の能力が変換（${conv}）！`,
+              text: `【高校での出会い】進学した高校に珍しい『${CLUBS.hs_kbd.name}』が存在！前世（${state.pastClub.name}）の能力が変換（${conv}）！`,
               cls: 'log-gold'
             });
           } else {
@@ -1234,7 +1332,36 @@
             state.club = { id: 'past_hs', name: `高校・${state.pastClub.name}`, env: 1.06, req: 0, condExtra: 0 };
             state.logs.push({
               age: '16歳',
-              text: `進学先にカバディ部はなく、高校でも『${state.pastClub.name}』に打ち込む（入門時の前世変換倍率が×1.50に上昇）。`,
+              text: `進学先にカバディ部はなく、高校でも『${state.pastClub.name}』に打ち込む。`,
+              cls: ''
+            });
+          }
+        }
+
+        // Turn 3：中高カバディ組の全国高校カバディ選手権判定
+        if (state.turn === 3 && state.kbdStarted && !wasHeavyRest) {
+          if (pRoleNow >= 48) {
+            state.titleBonus = Math.min(10, state.titleBonus + 1.2);
+            if (!state.titles.includes('hs_win')) state.titles.push('hs_win');
+            state.bestStage = '全国高校カバディ選手権 優勝';
+            state.logs.push({
+              age: tDef.age,
+              text: `🏅【高校日本一】全国高校カバディ選手権で主力として躍動し優勝を達成！`,
+              cls: 'log-rainbow'
+            });
+          } else if (pRoleNow >= 38) {
+            state.titleBonus = Math.min(10, state.titleBonus + 0.5);
+            state.bestStage = '全国高校カバディ選手権 ベスト4';
+            state.logs.push({
+              age: tDef.age,
+              text: `全国高校カバディ選手権に出場し、ベスト4入賞の好成績を収めた！`,
+              cls: 'log-gold'
+            });
+          } else {
+            state.bestStage = '全国高校カバディ選手権 出場';
+            state.logs.push({
+              age: tDef.age,
+              text: `高校最後の夏、全国高校カバディ選手権のコートを駆け抜けた。`,
               cls: ''
             });
           }
@@ -1262,42 +1389,31 @@
 
         // クリーン（守備の不作為）課題イベント
         if ((state.turn === 6 || state.turn === 9) && state.kbdStarted && !state.cleanIssueLogged) {
-          if (state.posCode === 'R' && state.stats.AGI >= 55 && state.stats.IQ < 46) {
+          if (state.stats.IQ < 46 && (state.posCode === 'R' || state.apt.cleanAdj > 0)) {
             state.cleanIssueLogged = true;
             state.logs.push({
               age: tDef.age,
-              text: `⚠️【アンティ課題：被クリーン多発】レイドで得点を重ねる一方、守備で間合いを詰められず無抵抗のクリーンタッチを連続献上。独立した改善課題が浮き彫りに。`,
+              text: `⚠️【アンティ課題：被クリーン多発】攻撃や声出しで貢献する一方、守備で間合いを詰められず無抵抗のクリーンタッチを連続献上。独立した改善課題が浮き彫りに。`,
               cls: 'log-warn'
             });
           }
         }
 
-        // Turn 7: 全国大学王座「カレッジクラウン」
+        // Turn 7: 全国大学王座「カレッジクラウン」（主力で勝負圏ならクラッチ1プレイ勝負）
         if (state.turn === 7 && state.kbdStarted) {
-          const teamPower = pRoleNow + (state.club?.id === 'uni_strong' ? 5 : 0);
-          if (!benchNow && teamPower >= 65) {
-            state.titleBonus = Math.min(10, state.titleBonus + 2.0);
-            if (!state.titles.includes('college_win')) state.titles.push('college_win');
-            state.bestStage = 'カレッジクラウン（全国大学王座）優勝';
-            state.logs.push({
-              age: tDef.age,
-              text: `👑【学生王座制覇】全国大学カバディ王座決定戦『カレッジクラウン』で主力として優勝を達成！`,
-              cls: 'log-rainbow'
+          const teamPower = pRoleNow + (state.club?.pBonus || 0);
+          if (!benchNow && !wasHeavyRest && teamPower >= 55) {
+            state.modalQueue.push({
+              type: 'clutch', stage: 'college',
+              title: '全国大学王座『カレッジクラウン』決勝',
+              req: 62, tie: Math.random() < 0.45
             });
           } else if (teamPower >= 53) {
             state.titleBonus = Math.min(10, state.titleBonus + 0.8);
             state.bestStage = 'カレッジクラウン ベスト4';
-            state.logs.push({
-              age: tDef.age,
-              text: `🏅 全国大学王座『カレッジクラウン』ベスト4進出！接戦の前後半を戦い抜いた。`,
-              cls: 'log-gold'
-            });
+            state.logs.push({ age: tDef.age, text: `🏅 全国大学王座『カレッジクラウン』ベスト4進出！接戦の前後半を戦い抜いた。`, cls: 'log-gold' });
           } else {
-            state.logs.push({
-              age: tDef.age,
-              text: `全国大学王座『カレッジクラウン』出場。相手チームの2-3-2守備連携を崩しきれず敗退。`,
-              cls: ''
-            });
+            state.logs.push({ age: tDef.age, text: `全国大学王座『カレッジクラウン』出場。相手チームの2-3-2守備連携を崩しきれず敗退。`, cls: '' });
           }
         }
 
@@ -1319,142 +1435,91 @@
           }
         }
 
-        // Turn 9 & 11: GKC 全日本頂上決戦（個人賞は P_role 厳格判定）
+        // Turn 9 & 11: GKC 全日本頂上決戦（主力で上位圏ならクラッチ勝負）
         if ((state.turn === 9 || state.turn === 11) && state.kbdStarted) {
-          const clubAdj = state.club?.id === 'soc_div1' ? 5 : state.club?.id === 'soc_ob' ? 3 : 0;
-          if (!benchNow && pRoleNow >= 78) {
-            if (!state.titles.includes('gkc_award')) state.titles.push('gkc_award');
+          const clubAdj = state.club?.pBonus || 0;
+          if (!benchNow && pRoleNow >= 78 && !state.titles.includes('gkc_award')) {
+            state.titles.push('gkc_award');
           }
-          if (!benchNow && pRoleNow + clubAdj >= 79) {
-            state.titleBonus = Math.min(10, state.titleBonus + 3.0);
-            if (!state.titles.includes('gkc_win')) state.titles.push('gkc_win');
-            state.bestStage = 'GKC 全日本頂上決戦 優勝';
-            state.logs.push({
-              age: tDef.age,
-              text: `🏆【全日本制覇】『グランド・カバディ・チャンピオンシップ（GKC）』決勝を制し国内頂点に立つ！${pRoleNow >= 78 ? '（大会個人優秀賞受賞！）' : ''}`,
-              cls: 'log-rainbow'
+          if (!benchNow && !wasHeavyRest && pRoleNow + clubAdj >= 70) {
+            state.modalQueue.push({
+              type: 'clutch', stage: 'gkc',
+              title: '国内最高峰『GKC 全日本頂上決戦』決勝',
+              req: 77, tie: Math.random() < 0.5
             });
-          } else if (pRoleNow + clubAdj >= 68) {
+          } else if (pRoleNow + clubAdj >= 66) {
             state.titleBonus = Math.min(10, state.titleBonus + 1.2);
-            if (!state.titles.includes('gkc_win')) state.bestStage = 'GKC 全日本頂上決戦 ベスト4（銅メダル）';
-            state.logs.push({
-              age: tDef.age,
-              text: `🥉 国内最高峰『GKC 全日本頂上決戦』ベスト4入賞！強豪相手に堂々たる銅メダル獲得！`,
-              cls: 'log-gold'
-            });
+            if (!state.titles.includes('gkc_win') && !state.proHistory) state.bestStage = 'GKC 全日本頂上決戦 ベスト4（銅メダル）';
+            state.logs.push({ age: tDef.age, text: `🥉 国内最高峰『GKC 全日本頂上決戦』ベスト4入賞！強豪相手に堂々たる銅メダル獲得！`, cls: 'log-gold' });
           } else {
-            state.logs.push({
-              age: tDef.age,
-              text: `『GKC 全日本頂上決戦』出場。全国の壁を体感し、次季へ向けた技の種類拡大を誓う。`,
-              cls: ''
-            });
+            state.logs.push({ age: tDef.age, text: `『GKC 全日本頂上決戦』出場。全国の壁を体感し、次季へ向けた技の種類拡大を誓う。`, cls: '' });
           }
         }
 
-        // Turn 10: 大陸選手権（純粋個人能力 P_role 基準で代表選出）
-        let turn10MvpPro = false;
+        // Turn 10: 大陸選手権（純粋個人能力 P_role 基準で代表選出＋メダル戦クラッチ）
         if (state.turn === 10 && state.kbdStarted) {
           if (!benchNow && pRoleNow >= 83 && Math.random() < 0.72) {
             if (!state.titles.includes('asia_rep')) state.titles.push('asia_rep');
             state.titleBonus = Math.min(10, state.titleBonus + 2.5);
-            if (pRoleNow >= 90 && Math.random() < 0.6) {
-              if (!state.titles.includes('asia_medal')) state.titles.push('asia_medal');
-              state.titleBonus = Math.min(10, state.titleBonus + 2.0);
-              state.bestStage = 'アジア・コンチネンタル・ゲームズ メダル獲得';
-              state.logs.push({
-                age: tDef.age,
-                text: `🇯🇵【大陸選手権メダル獲得！】『アジア・コンチネンタル・ゲームズ』日本代表に選出され、アジアの強豪を破り表彰台へ！`,
-                cls: 'log-rainbow'
-              });
-              if (pRoleNow >= 93 && Math.random() < 0.25) turn10MvpPro = true;
-            } else {
-              if (!state.titles.includes('gkc_win')) state.bestStage = 'アジア・コンチネンタル・ゲームズ 日本代表';
-              state.logs.push({
-                age: tDef.age,
-                text: `🇯🇵【日本代表選出】個人能力 P_role=${pRoleNow.toFixed(1)} が評価され『アジア・コンチネンタル・ゲームズ』代表12名入り！`,
-                cls: 'log-rainbow'
+            if (!state.titles.includes('gkc_win') && !state.proHistory) state.bestStage = 'アジア・コンチネンタル・ゲームズ 日本代表';
+            state.logs.push({
+              age: tDef.age,
+              text: `🇯🇵【日本代表選出】個人能力 P_role=${pRoleNow.toFixed(1)} が評価され『アジア・コンチネンタル・ゲームズ』代表12名入り！`,
+              cls: 'log-rainbow'
+            });
+            if (!wasHeavyRest) {
+              state.modalQueue.push({
+                type: 'clutch', stage: 'asia',
+                title: '『アジア・コンチネンタル・ゲームズ』メダル決定戦',
+                req: 88, tie: true
               });
             }
           } else if (pRoleNow >= 76) {
             state.titleBonus = Math.min(10, state.titleBonus + 0.8);
-            state.logs.push({
-              age: tDef.age,
-              text: `🇯🇵 日本代表強化指定合宿に招集！最終代表枠あと一歩まで迫る。`,
-              cls: 'log-gold'
-            });
+            state.logs.push({ age: tDef.age, text: `🇯🇵 日本代表強化指定合宿に招集！最終代表枠あと一歩まで迫る。`, cls: 'log-gold' });
           }
+        }
+
+        // 社会人転勤危機イベント（Turn 8〜10、国内クラブ所属時）
+        if (state.turn >= 8 && state.turn <= 10 && state.kbdStarted && !state.club?.india && Math.random() < 0.13) {
+          state.modalQueue.push({ type: 'transfer', age: tDef.ageNum });
+        }
+
+        // 進路・オークション・ベテラン延長をキューへ積む
+        if (state.turn === 3) {
+          if (state.kbdStarted && pRoleNow >= 58 && Math.random() < 0.05) {
+            state.modalQueue.push({ type: 'nyp_offer', pRoleNow });
+          }
+          state.modalQueue.push({ type: 'univ_branch', pRoleNow });
+        }
+        if (state.turn === 7) {
+          state.modalQueue.push({ type: 'soc_branch', pRoleNow });
+        }
+        if (state.turn === 12) {
+          const hasIndivHonor = state.titles.includes('gkc_award') || state.titles.includes('asia_rep');
+          const canAuction = (!state.proHistory || state.proHistory.tier <= 2) && pRoleNow >= 90.0 && hasIndivHonor;
+          if (canAuction) {
+            state.modalQueue.push({ type: 'launch_auction', pRoleNow, isMidCareer: false });
+          }
+          state.modalQueue.push({ type: 'veteran_prompt', pRoleNow });
+        } else if (state.turn >= 13 && state.turn <= 15) {
+          state.modalQueue.push({ type: 'veteran_next', nextAge: TURN_DEFS[state.turn].age });
         }
 
         state.spinning = false;
 
-        // --- モーダル分岐介入判定 ---
-        // 重傷発生時（カバディ開始済・Turn 5〜10）：コンバート or D登録奇襲二刀流提案
-        if (nextInjury === 'heavy' && state.kbdStarted && !state.convertedFrom && !state.surpriseTwoWay && state.turn >= 5 && state.turn <= 10) {
-          state.modal = { type: 'convert_offer' };
+        if (state.modalQueue.length > 0) {
+          const first = state.modalQueue[0];
+          if (first.type === 'launch_auction') {
+            state.modalQueue.shift();
+            launchAuction(first.pRoleNow, first.isMidCareer);
+            return;
+          }
           render();
           return;
         }
 
-        // Turn 3終了時：高3 NYP超希少プロ枠判定 または 大学進路選択（＋18歳卒部引退）
-        if (state.turn === 3) {
-          if (state.kbdStarted && pRoleNow >= 58 && Math.random() < 0.05) {
-            state.modal = { type: 'nyp_offer', pRoleNow };
-            render();
-            return;
-          }
-          if (state.demoStart === 'soc' && !state.kbdStarted) {
-            chooseUniv('past_continue');
-            return;
-          }
-          state.modal = { type: 'univ_branch', pRoleNow };
-          render();
-          return;
-        }
-
-        // Turn 7終了時：社会人クラブ選択（＋22歳就職配属引退）
-        if (state.turn === 7) {
-          state.modal = { type: 'soc_branch', pRoleNow };
-          render();
-          return;
-        }
-
-        // Turn 10 大陸MVP級の特例プロスカウト
-        if (turn10MvpPro && !state.proHistory) {
-          launchAuction(pRoleNow, true);
-          return;
-        }
-
-        // Turn 12終了時：厳格プロオークション判定 または ベテラン延長選択
-        if (state.turn === 12) {
-          const hasIndivHonor = state.titles.includes('gkc_award') || state.titles.includes('asia_rep');
-          const qualifiesPro =
-            !state.proHistory &&
-            (state.demoAuction || (pRoleNow >= 90.0 && hasIndivHonor));
-
-          if (qualifiesPro) {
-            launchAuction(pRoleNow, false);
-            return;
-          }
-          if (state.maxTurn === 12) {
-            state.modal = { type: 'veteran_prompt', pRoleNow };
-            render();
-            return;
-          }
-        }
-
-        // ベテラン延長終了判定 (Turn 13..16)
-        if (state.turn >= 13) {
-          if (state.turn >= 16) {
-            finalizeReportAndShow();
-            return;
-          }
-          state.modal = { type: 'veteran_next', nextAge: TURN_DEFS[state.turn].age };
-          render();
-          return;
-        }
-
-        state.turn += 1;
-        render();
+        advanceOrEnd();
       }
 
       // ======================================================================
@@ -1462,7 +1527,7 @@
       // ======================================================================
       function chooseUniv(choice) {
         if (choice === 'retire_18') {
-          finishCareerEarly(18, '高校卒業を機に競技生活に一区切りをつけ、新たな進路へ歩み出した。');
+          retireNow(18, '高校卒業を機に競技生活に一区切りをつけ、新たな進路へ歩み出した。');
           return;
         }
         if (choice === 'past_continue') {
@@ -1470,7 +1535,7 @@
           state.club = { id: 'past_uni', name: `大学体育会・${state.pastClub.name}`, env: 1.11, req: 0, condExtra: 2 };
           state.logs.push({
             age: '19歳',
-            text: `新歓ビラを見送り大学でも『${state.pastClub.name}』を継続！23歳社会人でのカバディ入門時に前世能力が【2.15倍】で爆発変換される遅咲きルートへ！`,
+            text: `新歓ビラを見送り大学でも『${state.pastClub.name}』を継続！社会人でのカバディ入門時に前世能力がさらに大きく活きる遅咲きルートへ！`,
             cls: 'log-gold'
           });
         } else {
@@ -1485,21 +1550,15 @@
             });
           } else {
             setClubWithCheck(targetClub);
-            state.logs.push({
-              age: '19歳',
-              text: `中高の経験を携え『${targetClub.name}』へ進学！`,
-              cls: 'log-blue'
-            });
+            state.logs.push({ age: '19歳', text: `中高の経験を携え『${targetClub.name}』へ進学！`, cls: 'log-blue' });
           }
         }
-        state.modal = null;
-        state.turn = 4;
-        render();
+        popModal();
       }
 
       function chooseAdultClub(choice) {
         if (choice === 'retire_22') {
-          finishCareerEarly(22, '大学卒業・地方配属に伴い、4年間の熱い学生カバディ生活を引退した。');
+          retireNow(22, '大学卒業・地方配属に伴い、4年間の熱い学生カバディ生活を引退した。');
           return;
         }
         const clubMap = {
@@ -1517,7 +1576,7 @@
           state.bestStage = chosen.name;
           state.logs.push({
             age: '23歳',
-            text: `⚡【23歳・社会人カバディ遭遇！】体験会で訪れた『${chosen.name}』で競技に出会う！10年間鍛えた『${state.pastClub.name}』の遺産が2.15倍変換（${conv}）！`,
+            text: `⚡【23歳・社会人カバディ遭遇！】体験会で訪れた『${chosen.name}』で競技に出会う！10年間鍛えた『${state.pastClub.name}』の遺産が大きく開花（${conv}）！`,
             cls: 'log-rainbow'
           });
         } else {
@@ -1528,34 +1587,113 @@
             cls: chosen.india ? 'log-rainbow' : 'log-gold'
           });
         }
-        state.modal = null;
-        state.turn = 8;
-        render();
+        popModal();
       }
 
       function handleConvertChoice(mode) {
-        if (mode === 'convert_dv') {
+        const ageStr = TURN_DEFS[state.turn - 1].age;
+        if (mode === 'to_dv') {
           state.convertedFrom = POSITIONS[state.posCode].name;
-          state.posCode = state.posCode === 'DV' ? 'DC' : 'DV';
+          state.posCode = 'DV';
           state.stats.IQ = clamp(state.stats.IQ + 6, 10, 120);
-          state.logs.push({
-            age: TURN_DEFS[state.turn - 1].age,
-            text: `🔄【ポジション転向】怪我を機に『${POSITIONS[state.posCode].name}』へコンバート！戦術眼が開花（IQ+6）！`,
-            cls: 'log-gold'
-          });
+          state.logs.push({ age: ageStr, text: `🔄【ポジション転向】怪我を機に『ディフェンダー［カバー］』へ転向！戦術眼が開花（IQ+6）！`, cls: 'log-gold' });
+        } else if (mode === 'to_dc') {
+          state.convertedFrom = POSITIONS[state.posCode].name;
+          state.posCode = 'DC';
+          state.stats.IQ = clamp(state.stats.IQ + 6, 10, 120);
+          state.logs.push({ age: ageStr, text: `🔄【配置転換】怪我を機に『ディフェンダー［コーナー］』へ転向！戦術眼が開花（IQ+6）！`, cls: 'log-gold' });
+        } else if (mode === 'to_all') {
+          state.convertedFrom = POSITIONS[state.posCode].name;
+          state.posCode = 'A';
+          state.stats.IQ = clamp(state.stats.IQ + 5, 10, 120);
+          state.logs.push({ age: ageStr, text: `🔄【ポジション転向】怪我を機に『オールラウンダー』へ転向！攻守の視野が開花（IQ+5）！`, cls: 'log-gold' });
         } else if (mode === 'two_way') {
           state.surpriseTwoWay = true;
-          if (state.posCode === 'R') state.posCode = 'DC';
+          if (state.posCode === 'R' || state.posCode === 'A') {
+            state.posCode = state.stats.PHY >= state.stats.AGI ? 'DV' : 'DC';
+          }
           state.stats.MNT = clamp(state.stats.MNT + 5, 10, 120);
-          state.logs.push({
-            age: TURN_DEFS[state.turn - 1].age,
-            text: `⚡【D登録・奇襲二刀流起用】ディフェンダー登録ながら勝負所でレイドに立つ二刀流ロールを確立（MNT+5）！`,
-            cls: 'log-rainbow'
-          });
+          state.logs.push({ age: ageStr, text: `⚡【D登録・奇襲二刀流起用】『${POSITIONS[state.posCode].name}』登録ながら勝負所でレイドに立つ二刀流ロールを確立（MNT+5）！`, cls: 'log-rainbow' });
         }
-        state.modal = null;
-        state.turn += 1;
-        render();
+        popModal();
+      }
+
+      function handleInjuryCrisis(mode) {
+        const cur = state.modalQueue[0];
+        if (mode === 'retire') {
+          retireNow(cur.age, '大怪我を潮時に現役引退を決断した。');
+          return;
+        }
+        const ok = (state.stats.MNT + state.apt.q.CORE * 6 + randInt(0, 30) - (state.turn >= 13 ? 14 : 0)) >= 52;
+        if (ok) {
+          state.stats.MNT = clamp(state.stats.MNT + 6, 10, 120);
+          state.logs.push({ age: `${cur.age}歳`, text: `🔥【不屈の復帰決断】過酷な手術とリハビリを乗り越え、再びマットへ戻る覚悟を固めた（MNT+6）！`, cls: 'log-gold' });
+          popModal();
+        } else {
+          retireNow(cur.age, '懸命にリハビリを続けたが膝の状態が戻らず、ドクターストップにより涙の現役引退となった。');
+        }
+      }
+
+      function handleTransferChoice(mode) {
+        const cur = state.modalQueue[0];
+        if (mode === 'retire_job') {
+          retireNow(cur.age, '急な地方転勤と業務多忙に伴い、仕事を優先して現役を引退した。');
+          return;
+        }
+        if (mode === 'to_joint') {
+          setClubWithCheck(CLUBS.soc_joint);
+          state.logs.push({ age: `${cur.age}歳`, text: `転勤先の複数県合同チーム『${CLUBS.soc_joint.name}』に合流し、少数精鋭の主力として現役続行！`, cls: 'log-gold' });
+        } else if (mode === 'to_sunday') {
+          setClubWithCheck(CLUBS.soc_sunday);
+          state.logs.push({ age: `${cur.age}歳`, text: `日曜夜活動の『${CLUBS.soc_sunday.name}』へ移籍し、仕事と両立しながら現役を続ける。`, cls: 'log-blue' });
+        } else {
+          state.commuteCost = 6;
+          state.logs.push({ age: `${cur.age}歳`, text: `新幹線・夜行バスの長距離移動で体力を削りながらも、今のチームに通い続ける道を選んだ！`, cls: 'log-gold' });
+        }
+        popModal();
+      }
+
+      function handleClutchChoice(act) {
+        const cur = state.modalQueue[0];
+        const st = state.stats;
+        const score =
+          act === 'raid_toe'   ? (st.AGI * 0.45 + st.RCH * 0.35 + st.IQ * 0.20) :
+          act === 'raid_str'   ? (st.PHY * 0.50 + st.MNT * 0.30 + st.CNT * 0.20) :
+          act === 'raid_bonus' ? (st.RCH * 0.45 + st.IQ * 0.35 + st.AGI * 0.20) :
+          act === 'def_dive'   ? (st.AGI * 0.35 + st.PHY * 0.35 + st.MNT * 0.30) :
+                                 (st.PHY * 0.40 + st.IQ * 0.40 + st.MNT * 0.20);
+        const subTxt = cur.tie ? 'ファイブレイドから突入したゴールデンレイドを制し、' : '土壇場のワンプレーを決め、';
+        const ageStr = TURN_DEFS[state.turn - 1].age;
+
+        if ((score + state.apt.q.SNAP * 3 + randInt(-10, 14)) >= cur.req) {
+          sound.rush();
+          triggerConfetti();
+          if (cur.stage === 'college') {
+            state.titleBonus = Math.min(10, state.titleBonus + 2.0);
+            if (!state.titles.includes('college_win')) state.titles.push('college_win');
+            if (!state.proHistory) state.bestStage = 'カレッジクラウン（全国大学王座）優勝';
+            state.logs.push({ age: ageStr, text: `👑【学生王座制覇】${cur.title}で${subTxt}全国優勝を達成！`, cls: 'log-rainbow' });
+          } else if (cur.stage === 'gkc') {
+            state.titleBonus = Math.min(10, state.titleBonus + 3.0);
+            if (!state.titles.includes('gkc_win')) state.titles.push('gkc_win');
+            if (!state.titles.includes('gkc_award')) state.titles.push('gkc_award');
+            if (!state.proHistory) state.bestStage = 'GKC 全日本頂上決戦 優勝';
+            state.logs.push({ age: ageStr, text: `🏆【全日本制覇】${cur.title}で${subTxt}国内頂点と個人優秀賞を獲得！`, cls: 'log-rainbow' });
+          } else if (cur.stage === 'asia') {
+            state.titleBonus = Math.min(10, state.titleBonus + 2.0);
+            if (!state.titles.includes('asia_medal')) state.titles.push('asia_medal');
+            if (!state.proHistory) state.bestStage = 'アジア・コンチネンタル・ゲームズ メダル獲得';
+            state.logs.push({ age: ageStr, text: `🇯🇵【大陸選手権メダル獲得！】${cur.title}で${subTxt}アジア強豪を撃破！`, cls: 'log-rainbow' });
+            const pNow = calcRoleScore(state.stats, state.posCode);
+            if (pNow >= 93 && (!state.proHistory || state.proHistory.tier <= 2) && Math.random() < 0.25) {
+              state.modalQueue.splice(1, 0, { type: 'launch_auction', pRoleNow: pNow, isMidCareer: true });
+            }
+          }
+        } else {
+          state.titleBonus = Math.min(10, state.titleBonus + 0.8);
+          state.logs.push({ age: ageStr, text: `${cur.title}：${cur.tie ? 'ゴールデンレイドまでもつれ込む死闘となったが、' : ''}あと一歩及ばず惜敗した。`, cls: 'log-gold' });
+        }
+        popModal();
       }
 
       function acceptNypPro() {
@@ -1570,19 +1708,16 @@
           text: `🇮🇳【18歳 NYP新世代プロ契約！】『${team}』と育成契約！処遇：${state.proHistory.tierLabel}。帰国後は国内トップへ挑む！`,
           cls: 'log-rainbow'
         });
-        state.modal = { type: 'univ_branch', pRoleNow: calcRoleScore(state.stats, state.posCode) };
-        render();
+        popModal();
       }
 
       // ======================================================================
       // 9. オークション演出（落札率30%・70%はUNSOLD、落札後は4段階リアル処遇）
       // ======================================================================
       function launchAuction(pRoleNow, isMidCareer) {
-        state.modal = null;
         const league = state.gender === 'M' ? 'ISKL' : 'IWKCL';
         const pool = state.gender === 'M' ? PRO_TEAMS_M : PRO_TEAMS_F;
-        const soldProb = state.demoProTier > 0 ? 1.0 : 0.30; // 厳格30%落札・70%指名漏れ
-        const sold = Math.random() < soldProb;
+        const sold = Math.random() < 0.30;
         const team = pick(pool);
         const rival = pick(pool.filter((t) => t !== team));
         const diff = Math.max(1.0, pRoleNow - 88.5);
@@ -1635,8 +1770,14 @@
               triggerConfetti();
               state.auction.curLakh = targetLakh;
               state.auction.phase = 'done';
-              state.proHistory = details;
-              state.bestStage = `${league}『${team}』プロ契約`;
+
+              const prevPm = state.proHistory ? state.proHistory.proMatches : 0;
+              if (!state.proHistory || details.tier >= state.proHistory.tier) {
+                state.proHistory = { ...details, proMatches: prevPm + details.proMatches };
+                state.bestStage = `${league}『${team}』プロ契約`;
+              } else {
+                state.proHistory.proMatches = prevPm + details.proMatches;
+              }
               state.logs.push({
                 age: isMidCareer ? '27歳' : '29歳',
                 text: `🔨【${league}落札！】『${team}』が ₹${targetLakh} Lakh（約${details.jpyMan.toLocaleString()}万円）で指名！1季目結果：${details.tierLabel}`,
@@ -1649,58 +1790,64 @@
       }
 
       function proceedFromAuction() {
-        if (state.auction?.isMidCareer) {
-          state.auction = null;
-          state.screen = 'playing';
-          state.turn = 11;
-          render();
-          return;
-        }
+        const wasMid = state.auction?.isMidCareer;
         state.auction = null;
         state.screen = 'playing';
-        state.modal = { type: 'veteran_prompt', pRoleNow: calcRoleScore(state.stats, state.posCode) };
+        if (wasMid) {
+          if (state.modalQueue.length > 0) render();
+          else advanceOrEnd();
+          return;
+        }
         render();
       }
 
       // ======================================================================
-      // 10. 最終レポート確定 ＆ Canvas PNG生成 ＆ 4種エクスポート
+      // 10. 最終レポート確定 ＆ Canvas PNG生成 ＆ シェア
       // ======================================================================
       function finalizeReportAndShow() {
+        const full45 = state.turn >= 16 && !state.retiredAge;
         const pRole = calcRoleScore(state.stats, state.posCode);
         const careerScore = pRole + Math.min(10.0, state.titleBonus + (state.proHistory ? 2.5 : 0));
         const rank = calcDomesticRank(careerScore);
         const cs = generateCareerStats();
-        const nickname = buildNickname(cs, pRole, rank);
-        const badges = buildBadges(cs);
+        const nickname = buildNickname(cs, pRole, rank, full45);
+        const badges = buildBadges(cs, full45);
 
         const startLabel =
-          state.startEra === 'jr' ? '中1部活デビュー（3%）' :
-          state.startEra === 'hs' ? '高1愛好会デビュー（7.5%）' :
+          state.startEra === 'jr' ? '中1部活デビュー' :
+          state.startEra === 'hs' ? '高1愛好会デビュー' :
           state.startEra === 'uni' ? '大1新歓スタート' :
-          state.startEra === 'soc' ? '23歳社会人スタート' : '未経験卒部';
+          '23歳社会人スタート';
 
         const phyLabel =
           state.physiqueType === 'small' ? `${state.heightCm}cm（小柄・低重心）` :
           state.physiqueType === 'tall' ? `${state.heightCm}cm（長身・リーチ）` :
           `${state.heightCm}cm（標準）`;
 
-        let epilogue = '';
+        const cleanNote = cs.cleanRate >= 32.0
+          ? `声出しや位置修正といった数値に表れない貢献があった一方、アンティで何もできず触られるクリーン率（${cs.cleanRate.toFixed(1)}%）の高さは独立した改善課題として残った。`
+          : '';
+
+        let baseEpilogue = '';
         if (state.proHistory) {
-          epilogue = `${state.proHistory.desc} その後は世界基準の経験を国内クラブと次世代育成へ還元し、日本カバディ界の象徴として語り継がれている。`;
+          baseEpilogue = `${state.proHistory.desc} その後は世界基準の経験を国内クラブと次世代育成へ還元し、日本カバディ界の象徴として語り継がれている。`;
         } else if (state.retiredAge) {
-          epilogue = `${state.retiredReason} 引退後も大会配信やOB戦に顔を出し、かつて仲間とキャントを響かせた日々を誇りに思っている。`;
-        } else if (state.maxTurn >= 16) {
-          epilogue = `45歳まで現役でGKC全日本のコートに立ち続け、20代の新鋭レイダーを読みとアンクルキャッチだけで封じる「生ける伝説」として君臨している。`;
+          baseEpilogue = `${state.retiredReason} 引退後も大会配信やOB戦に顔を出し、かつて仲間とキャントを響かせた日々を誇りに思っている。`;
+        } else if (full45) {
+          baseEpilogue = `45歳まで現役でGKC全日本のコートに立ち続け、20代の新鋭レイダーを読みとアンクルキャッチだけで封じる「生ける伝説」として君臨している。`;
         } else if (rank <= 100) {
-          epilogue = `国内トップクラスの${POSITIONS[state.posCode].name}として長年にわたり活躍。引退後はデータと映像で「立つ守備技の種類」を増やす名指導者となった。`;
+          baseEpilogue = `国内トップクラスの${POSITIONS[state.posCode].name}として長年にわたり活躍。引退後はデータと映像で「立つ守備技の種類」を増やす名指導者となった。`;
         } else {
-          epilogue = `仕事やライフステージの変化を経ても週末の体育館に通い続け、新歓や体験会で入ってきた後輩たちにカバディの奥深さを伝え続けている。`;
+          baseEpilogue = `仕事やライフステージの変化を経ても週末の体育館に通い続け、新歓や体験会で入ってきた後輩たちにカバディの奥深さを伝え続けている。`;
         }
+
+        const epilogue = cleanNote ? `${cleanNote} ${baseEpilogue}` : baseEpilogue;
 
         state.report = {
           playerName: state.playerName,
           gender: state.gender,
           phyLabel,
+          apt: state.apt,
           posCode: state.posCode,
           posName: POSITIONS[state.posCode].name,
           setting: state.setting,
@@ -1719,7 +1866,7 @@
           epilogue
         };
 
-        state.modal = null;
+        state.modalQueue = [];
         state.screen = 'result';
         render();
 
@@ -1728,11 +1875,31 @@
         }, 40);
       }
 
+      function fillWrappedText(ctx, text, x, y, maxW, lineH, maxLines) {
+        let line = '', row = 0;
+        for (let i = 0; i < text.length; i++) {
+          const test = line + text[i];
+          if (ctx.measureText(test).width > maxW && line.length > 0) {
+            ctx.fillText(line, x, y + row * lineH);
+            row++;
+            if (row >= maxLines) return row;
+            line = text[i];
+          } else {
+            line = test;
+          }
+        }
+        if (line && row < maxLines) {
+          ctx.fillText(line, x, y + row * lineH);
+          row++;
+        }
+        return row;
+      }
+
       function drawCanvasCard(rep) {
         const cvs = document.getElementById('cardCanvas');
         if (!cvs || !rep) return;
         const ctx = cvs.getContext('2d');
-        const W = 1080, H = 1360;
+        const W = 1080, H = 1380;
         cvs.width = W; cvs.height = H;
 
         const g = ctx.createLinearGradient(0, 0, W, H);
@@ -1748,32 +1915,32 @@
 
         ctx.fillStyle = '#E8B400';
         ctx.font = 'bold 25px sans-serif';
-        ctx.fillText('KABADDI LIFE SLOT v5.0 — OFFICIAL CAREER CARD', 64, 86);
+        ctx.fillText('KABADDI LIFE SLOT — OFFICIAL CAREER CARD', 64, 86, 560);
 
         ctx.fillStyle = '#7A1C2E';
-        ctx.fillRect(W - 290, 50, 226, 52);
+        ctx.fillRect(W - 380, 50, 316, 52);
         ctx.strokeStyle = '#E8B400';
         ctx.lineWidth = 2;
-        ctx.strokeRect(W - 290, 50, 226, 52);
+        ctx.strokeRect(W - 380, 50, 316, 52);
         ctx.fillStyle = '#FFFFFF';
-        ctx.font = 'bold 25px sans-serif';
-        ctx.fillText(`内部設定：設定 ${rep.setting}`, W - 268, 85);
+        ctx.font = 'bold 23px sans-serif';
+        ctx.fillText(`設定 ${rep.setting} ｜ 身体資質 ${rep.apt.rank}`, W - 358, 84, 280);
 
         ctx.fillStyle = '#FDE047';
         ctx.font = 'bold 24px sans-serif';
-        ctx.fillText(`《 ${rep.nickname} 》`, 64, 136);
+        ctx.fillText(`《 ${rep.nickname} 》`, 64, 136, 952);
 
         ctx.fillStyle = '#FFFFFF';
         ctx.font = '900 58px sans-serif';
-        ctx.fillText(rep.playerName, 64, 204);
+        ctx.fillText(rep.playerName, 64, 204, 952);
 
         ctx.fillStyle = '#CBD5E1';
-        ctx.font = 'bold 23px sans-serif';
+        ctx.font = 'bold 22px sans-serif';
         const gStr = rep.gender === 'M' ? '男子(13m)' : '女子(12m)';
-        ctx.fillText(`${gStr} ｜ ${rep.phyLabel} ｜ ${rep.posName}`, 64, 246);
+        ctx.fillText(`${gStr} ｜ ${rep.phyLabel}（${rep.apt.tag}） ｜ ${rep.posName}`, 64, 246, 952);
         ctx.fillStyle = '#94A3B8';
         ctx.font = '21px sans-serif';
-        ctx.fillText(`開始：${rep.startLabel}（前世：${rep.pastName}）｜ 所属：${rep.clubName}`, 64, 282);
+        ctx.fillText(`開始：${rep.startLabel}（前世：${rep.pastName}）｜ 所属：${rep.clubName}`, 64, 282, 952);
 
         // Rank & Rating boxes
         ctx.fillStyle = 'rgba(122, 28, 46, 0.42)';
@@ -1814,7 +1981,7 @@
         const stageLine = rep.proHistory
           ? `🏆 ${rep.proHistory.league}契約：${rep.proHistory.team}（₹${rep.proHistory.lakh}L / ${rep.proHistory.tierLabel}）`
           : `最高到達舞台：${rep.bestStage}`;
-        ctx.fillText(stageLine, 84, 534);
+        ctx.fillText(stageLine, 84, 534, 912);
 
         // 6 Ability Bars (Origin 0)
         ctx.fillStyle = '#E8B400';
@@ -1836,62 +2003,52 @@
           ctx.fillRect(x, y + 30, 450 * clamp(v / 120, 0, 1), 16);
         });
 
-        // Stats Summary (NO ボーナス依存度)
+        // Stats Summary
         const cs = rep.cs;
         ctx.fillStyle = '#E8B400';
         ctx.font = 'bold 24px sans-serif';
-        ctx.fillText(`■ 通算成績（出場 ${cs.M} 試合 ／ 定義制約チェック ${cs.pass ? 'PASS' : 'NG'}）`, 64, 880);
+        ctx.fillText(`■ 通算成績（出場 ${cs.M} 試合）`, 64, 880);
 
         ctx.fillStyle = 'rgba(159, 18, 57, 0.24)';
-        ctx.fillRect(64, 900, 464, 200);
+        ctx.fillRect(64, 900, 464, 210);
         ctx.strokeStyle = 'rgba(251, 113, 133, 0.5)';
-        ctx.strokeRect(64, 900, 464, 200);
+        ctx.strokeRect(64, 900, 464, 210);
         ctx.fillStyle = '#FDA4AF';
         ctx.font = 'bold 22px sans-serif';
         ctx.fillText('【RAID 攻撃通算】', 84, 934);
         ctx.fillStyle = '#FFFFFF';
-        ctx.font = '21px sans-serif';
-        ctx.fillText(`総得点：${cs.totalPts} 点 (TP:${cs.TP} / B:${cs.B})`, 84, 970);
-        ctx.fillText(`攻撃成功率(非エンプ分母)：${cs.atkSuccRate.toFixed(1)}%`, 84, 1004);
-        ctx.fillText(`生存率：${cs.survRate.toFixed(1)}% ｜ ボーナス取得率：${cs.bonusGetRate.toFixed(1)}%`, 84, 1038);
-        ctx.fillText(`3rd成功：${cs.third_S}/${cs.third_N} (${cs.thirdRate.toFixed(1)}%) ｜ N:${cs.N}`, 84, 1072);
+        ctx.font = '20px sans-serif';
+        ctx.fillText(`総得点：${cs.totalPts} 点 (TP:${cs.TP} / B:${cs.B})`, 84, 968, 424);
+        ctx.fillText(`攻撃成功率(非エンプ分母)：${cs.atkSuccRate.toFixed(1)}%`, 84, 1000, 424);
+        ctx.fillText(`生存率：${cs.survRate.toFixed(1)}% ｜ ボーナス取得率：${cs.bonusGetRate.toFixed(1)}%`, 84, 1032, 424);
+        ctx.fillText(`3rd成功：${cs.third_S}/${cs.third_N} (${cs.thirdRate.toFixed(1)}%) ｜ 期待値：${cs.raidEV.toFixed(2)}`, 84, 1064, 424);
+        ctx.fillText(`総回数：${cs.N} ｜ 生還：${cs.Ret} ｜ 被捕獲：${cs.Caught}`, 84, 1096, 424);
 
         ctx.fillStyle = 'rgba(30, 64, 175, 0.24)';
-        ctx.fillRect(552, 900, 464, 200);
+        ctx.fillRect(552, 900, 464, 210);
         ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
-        ctx.strokeRect(552, 900, 464, 200);
+        ctx.strokeRect(552, 900, 464, 210);
         ctx.fillStyle = '#7DD3FC';
         ctx.font = 'bold 22px sans-serif';
         ctx.fillText('【ANTI 守備通算】', 572, 934);
         ctx.fillStyle = '#FFFFFF';
-        ctx.font = '21px sans-serif';
-        ctx.fillText(`守備成功 DS：${cs.DS} / チャージ Ch：${cs.Ch}`, 572, 970);
-        ctx.fillText(`守備成功率：${cs.defSuccRate.toFixed(1)}% ｜ ST：${cs.ST} 回`, 572, 1004);
-        ctx.fillText(`クリーン Cl：${cs.Cl} ｜ 加重失敗率：${cs.weightedFail.toFixed(1)}%`, 572, 1038);
-        ctx.fillText(`最多技：${cs.topTech}(${cs.techCounts[cs.topTech]}) ｜ 多様性：${cs.techDiversityBits.toFixed(2)}b`, 572, 1072);
+        ctx.font = '20px sans-serif';
+        ctx.fillText(`守備成功 DS：${cs.DS} / 失敗 DF：${cs.DF} / Ch：${cs.Ch}`, 572, 968, 424);
+        ctx.fillText(`守備成功率：${cs.defSuccRate.toFixed(1)}% ｜ ST：${cs.ST} 回`, 572, 1000, 424);
+        ctx.fillText(`クリーン Cl：${cs.Cl} ｜ 加重失敗率：${cs.weightedFail.toFixed(1)}%`, 572, 1032, 424);
+        ctx.fillText(`最多技：${cs.topTech}(${cs.techCounts[cs.topTech]}) ｜ 多様性：${cs.techDiversityBits.toFixed(2)}b`, 572, 1064, 424);
 
-        // Badges
+        // Badges & Epilogue (Auto wrapped)
         ctx.fillStyle = '#E8B400';
-        ctx.font = 'bold 24px sans-serif';
-        ctx.fillText('■ 獲得称号', 64, 1148);
-        let bx = 64, by = 1168;
-        rep.badges.slice(0, 5).forEach((b) => {
-          const txt = `🏅 ${b.name}`;
-          ctx.font = 'bold 20px sans-serif';
-          const w = ctx.measureText(txt).width + 28;
-          if (bx + w > W - 64) { bx = 64; by += 48; }
-          ctx.fillStyle = '#1E293B';
-          ctx.fillRect(bx, by, w, 38);
-          ctx.strokeStyle = '#E8B400';
-          ctx.strokeRect(bx, by, w, 38);
-          ctx.fillStyle = '#F8FAFC';
-          ctx.fillText(txt, bx + 12, by + 26);
-          bx += w + 12;
-        });
+        ctx.font = 'bold 22px sans-serif';
+        const bRows = fillWrappedText(ctx, '■ 獲得称号：' + rep.badges.slice(0, 5).map((b) => `🏅${b.name}`).join('  '), 64, 1152, 952, 30, 2);
+        ctx.fillStyle = '#CBD5E1';
+        ctx.font = '19px sans-serif';
+        fillWrappedText(ctx, rep.epilogue, 64, 1164 + bRows * 30, 952, 28, 4);
 
         ctx.fillStyle = '#64748B';
         ctx.font = '20px sans-serif';
-        ctx.fillText('#カバディ人生スロット  |  KABADDI LIFE SLOT v5.0', 64, H - 48);
+        ctx.fillText('#カバディ人生スロット  |  KABADDI LIFE SLOT', 64, H - 42);
 
         try {
           state.cardDataUrl = cvs.toDataURL('image/png');
@@ -1900,82 +2057,14 @@
         } catch (_) {}
       }
 
-      function copyTextSafe(text, label) {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(() => showToast(label)).catch(() => fallbackCopy(text, label));
-        } else {
-          fallbackCopy(text, label);
-        }
-      }
-
-      function fallbackCopy(text, label) {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        try { document.execCommand('copy'); } catch (_) {}
-        document.body.removeChild(ta);
-        showToast(label);
-      }
-
-      // G-KBD-05 準拠：◻︎全体 / ◻︎レイド / ◻︎アンテ 整形テキスト出力
-      function exportFormattedText() {
-        const rep = state.report;
-        if (!rep) return;
-        const cs = rep.cs;
-        const txt =
-          `【カバディ人生スロット v5.0 通算サマリー】\n` +
-          `選手：${rep.playerName}《${rep.nickname}》\n` +
-          `区分：${rep.gender === 'M' ? '男子13m' : '女子12m'} / ${rep.phyLabel} / ${rep.posName}\n` +
-          `所属：${rep.clubName}（開始：${rep.startLabel}・前世：${rep.pastName}）\n` +
-          `順位：国内3,000人中 第${rep.rank}位（内部設定${rep.setting} / 個人P_role:${rep.pRole.toFixed(1)}）\n\n` +
-          `◻︎全体\n` +
-          `出場試合数：${cs.M}試合\n` +
-          `攻撃成功率：${cs.atkSuccRate.toFixed(1)}%\n` +
-          `守備成功率：${cs.defSuccRate.toFixed(1)}%\n` +
-          `総攻撃回数：${cs.N}回\n` +
-          `総合レーティング：${cs.Overall.toFixed(2)}（攻 ${cs.RaidR.toFixed(2)} / 守 ${cs.AntiR.toFixed(2)}）\n\n` +
-          `◻︎レイド\n` +
-          `選手,1回当たり得点期待値,総得点,成功率,生存率,ボーナス取得率,攻撃成功数,ボーナス本数,レイド本数\n` +
-          `${rep.playerName},${cs.raidEV.toFixed(2)},${cs.totalPts},${cs.atkSuccRate.toFixed(1)}%,${cs.survRate.toFixed(1)}%,${cs.bonusGetRate.toFixed(1)}%,${cs.S},${cs.B},${cs.N}\n\n` +
-          `◻︎アンテ\n` +
-          `選手,きっかけ回数,守備成功率,クリーン,守備成功数,スーパータックル,加重失敗率,技多様性bits,最多技\n` +
-          `${rep.playerName},${cs.Ch},${cs.defSuccRate.toFixed(1)}%,${cs.Cl},${cs.DS},${cs.ST},${cs.weightedFail.toFixed(1)}%,${cs.techDiversityBits.toFixed(2)},${cs.topTech}(${cs.techCounts[cs.topTech]})\n`;
-        copyTextSafe(txt, '📋 ◻︎整形テキストをコピーしました！');
-      }
-
-      function exportRawCsv() {
-        const rep = state.report;
-        if (!rep) return;
-        const cs = rep.cs;
-        const header = [
-          'player_name','nickname','gender','height_cm','pos','setting','rank_3000','p_role',
-          'matches','N','Ret','S','Caught','Empty','TP','B','third_N','third_S','atk_succ_pct','bonus_get_pct',
-          'Ch','DS','DF','Cl','LO_def','ST','def_succ_pct','weighted_fail_pct','tech_diversity_bits',
-          'CHAIN','TACKLE','DIVE','CHASE','BACK_CATCH','COUNTER','BLOCK',
-          'raid_rating','anti_rating','overall_rating'
-        ].join(',');
-        const row = [
-          `"${rep.playerName}"`, `"${rep.nickname}"`, rep.gender, state.heightCm, rep.posCode, rep.setting, rep.rank, rep.pRole.toFixed(2),
-          cs.M, cs.N, cs.Ret, cs.S, cs.Caught, cs.Empty, cs.TP, cs.B, cs.third_N, cs.third_S, cs.atkSuccRate.toFixed(2), cs.bonusGetRate.toFixed(2),
-          cs.Ch, cs.DS, cs.DF, cs.Cl, cs.LO_def, cs.ST, cs.defSuccRate.toFixed(2), cs.weightedFail.toFixed(2), cs.techDiversityBits.toFixed(2),
-          cs.techCounts['CHAIN'], cs.techCounts['TACKLE'], cs.techCounts['DIVE'], cs.techCounts['CHASE'],
-          cs.techCounts['BACK CATCH'], cs.techCounts['COUNTER'], cs.techCounts['BLOCK'],
-          cs.RaidR.toFixed(2), cs.AntiR.toFixed(2), cs.Overall.toFixed(2)
-        ].join(',');
-        copyTextSafe(header + '\n' + row, '📄 CSVデータをコピーしました！');
-      }
-
       function shareOnX() {
         const rep = state.report;
         if (!rep) return;
         const proTxt = rep.proHistory ? `\n🇮🇳 ${rep.proHistory.league}：${rep.proHistory.team}（${rep.proHistory.tierLabel}）` : '';
         const text =
-          `【#カバディ人生スロット v5.0】\n` +
+          `【#カバディ人生スロット】\n` +
           `${rep.playerName}《${rep.nickname}》\n` +
-          `📊 国内3,000人中：第${rep.rank.toLocaleString()}位（設定${rep.setting}）\n` +
+          `📊 国内3,000人中：第${rep.rank.toLocaleString()}位（設定${rep.setting}・資質${rep.apt.rank}）\n` +
           `⭐ 通算Rating：${rep.cs.Overall.toFixed(2)}（攻${rep.cs.RaidR.toFixed(2)} / 守${rep.cs.AntiR.toFixed(2)}）\n` +
           `🏆 到達：${rep.bestStage}${proTxt}\n`;
         const url = window.location.href.split('?')[0];
@@ -1989,24 +2078,23 @@
         if (!cvs) return;
         const a = document.createElement('a');
         a.href = cvs.toDataURL('image/png');
-        a.download = `kabaddi_v5_${state.report.playerName}_${state.report.rank}位.png`;
+        a.download = `kabaddi_${state.report.playerName}_${state.report.rank}位.png`;
         a.click();
       }
 
       // ======================================================================
-      // 11. 画面レンダリング (Vanilla JS Declarative Render)
+      // 11. 画面レンダリング
       // ======================================================================
       function render() {
         const root = document.getElementById('app');
         if (!root) return;
 
-        const pRoleCur = calcRoleScore(state.stats, state.posCode);
+        const pRoleCur = state.posCode ? calcRoleScore(state.stats, state.posCode) : 0;
         const careerCur = pRoleCur + state.titleBonus;
         const provRank = calcDomesticRank(careerCur);
 
         let html = '';
 
-        // 紙吹雪
         if (state.confetti) {
           const colors = ['#E8B400', '#E879F9', '#38BDF8', '#34D399', '#FB7185'];
           html += `<div class="confetti-wrap">` +
@@ -2023,17 +2111,15 @@
               <div class="brand">
                 <div class="brand-icon font-disp">KBD</div>
                 <div>
-                  <div class="font-disp" style="font-size:1.35rem; line-height:1; color:#fff;">KABADDI LIFE SLOT <span style="color:var(--gold); font-size:0.95rem;">v5.0</span></div>
-                  <div style="font-size:0.68rem; color:var(--gold); font-weight:700;">カバディ人生スロット — 環境遭遇・ベンチ外試練・プロ0.35%の現実</div>
+                  <div class="font-disp" style="font-size:1.35rem; line-height:1; color:#fff;">KABADDI LIFE SLOT</div>
+                  <div style="font-size:0.68rem; color:var(--gold); font-weight:700;">カバディ人生スロット</div>
                 </div>
               </div>
               <div class="hdr-btns">
                 <button class="hbtn" data-act="openSpec">📖 仕様・計算式</button>
-                <button class="hbtn ${state.demoOpen ? 'on' : ''}" data-act="toggleDemo">🛠 検証</button>
                 <button class="hbtn" data-act="toggleMute">${sound.muted ? '🔇 消音中' : '🔊 音ON'}</button>
               </div>
             </div>
-            ${state.demoOpen ? renderDemoBar() : ''}
           </header>
         `;
 
@@ -2046,65 +2132,26 @@
 
         html += `</main>`;
 
-        if (state.modal) html += renderBranchModal(pRoleCur);
+        if (state.modalQueue.length > 0 && state.screen === 'playing') html += renderBranchModal(pRoleCur);
         if (state.specModal) html += renderSpecModal();
-        if (state.toastMsg) html += `<div class="toast">${esc(state.toastMsg)}</div>`;
 
         root.innerHTML = html;
         bindEvents();
       }
 
-      function renderDemoBar() {
-        return `
-          <div class="demo-bar">
-            <div class="wrap demo-flex">
-              <span style="color:#FBBF24; font-weight:900;">🛠 検証パネル：</span>
-              <label>設定
-                <select id="selDemoSetting">
-                  <option value="0" ${state.demoSetting === 0 ? 'selected' : ''}>自然抽選</option>
-                  ${[1,2,3,4,5,6].map((n) => `<option value="${n}" ${state.demoSetting === n ? 'selected' : ''}>設定${n}固定</option>`).join('')}
-                </select>
-              </label>
-              <label>遭遇時期
-                <select id="selDemoStart">
-                  <option value="auto" ${state.demoStart === 'auto' ? 'selected' : ''}>環境ガチャ(中3%/高7.5%)</option>
-                  <option value="jr" ${state.demoStart === 'jr' ? 'selected' : ''}>中1強制</option>
-                  <option value="hs" ${state.demoStart === 'hs' ? 'selected' : ''}>高1強制</option>
-                  <option value="uni" ${state.demoStart === 'uni' ? 'selected' : ''}>大1新歓強制</option>
-                  <option value="soc" ${state.demoStart === 'soc' ? 'selected' : ''}>23歳社会人強制</option>
-                </select>
-              </label>
-              <label>プロ処遇
-                <select id="selDemoProTier">
-                  <option value="0" ${state.demoProTier === 0 ? 'selected' : ''}>自然(30%落札)</option>
-                  <option value="1" ${state.demoProTier === 1 ? 'selected' : ''}>①0試合ベンチ外固定</option>
-                  <option value="2" ${state.demoProTier === 2 ? 'selected' : ''}>②1〜5試合スポット固定</option>
-                  <option value="3" ${state.demoProTier === 3 ? 'selected' : ''}>③ローテ完走固定</option>
-                  <option value="4" ${state.demoProTier === 4 ? 'selected' : ''}>④複数年リテイン固定</option>
-                </select>
-              </label>
-              <label><input type="checkbox" id="chkDemoRush" ${state.demoRush ? 'checked' : ''}/> 開幕RUSH</label>
-              <label><input type="checkbox" id="chkDemoAuction" ${state.demoAuction ? 'checked' : ''}/> T12オークション強制</label>
-              ${state.screen === 'playing' ? `<button class="hbtn on" data-act="forceRushNow">🔥RUSH発動</button>` : ''}
-            </div>
-          </div>
-        `;
-      }
-
       function renderSetupScreen() {
         return `
           <div class="hero">
-            <div class="pill">✨ v5.0 — 強豪ベンチ外ペナルティ・多様な社会人チーム・プロ到達率0.35%のリアル</div>
-            <h1 style="font-size:1.55rem; font-weight:900; margin-top:8px;">12回転（＋45歳延長）で刻む、あなたのカバディ一代記。</h1>
-            <p style="font-size:0.8rem; color:var(--text-sub); margin-top:6px; max-width:820px;">
-              高校以前のカバディ遭遇は進学先の環境ガチャ（中1:3% / 高1:7.5%）のみ。約90%は全18種の「前世部活」で身体を作り、大学新歓または23歳社会人クラブでカバディと出会います。実力不足で強豪に入ればビデオ係（成長×0.70）となり、万が一プロ指名されても85%は「出場0試合」か「1季満了」という日本カバディ界の現実を完全再現。
+            <h1 style="font-size:1.55rem; font-weight:900;">12回転で刻む、あなたのカバディ一代記。</h1>
+            <p style="font-size:0.82rem; color:var(--text-sub); margin-top:6px;">
+              生まれ持った体格と身体資質、部活との出会い、進路の決断。すべてを懸けてコートの頂点を目指す人生シミュレーション。
             </p>
           </div>
 
           <div class="g-setup">
             <div class="panel" style="display:flex; flex-direction:column; gap:13px;">
               <div>
-                <label class="lbl">1. 選手名（空欄時は架空名を自動生成）</label>
+                <label class="lbl">1. 選手名（空欄時はランダム命名）</label>
                 <div style="display:flex; gap:6px;">
                   <input id="inpName" class="inp" type="text" maxlength="16" placeholder="例：橘 颯太" value="${esc(state.playerName)}" />
                   <button class="hbtn" data-act="randName" style="white-space:nowrap; padding:0 12px;">🎲 ランダム</button>
@@ -2126,13 +2173,13 @@
               </div>
 
               <div>
-                <label class="lbl">3. 体格・身長タイプ（得意技・ボーナス射程に連動）</label>
+                <label class="lbl">3. 体格・身長タイプ（開始時に身体資質4軸も抽選）</label>
                 <div class="g-2">
                   ${[
-                    { k: 'random', t: '🎲 体格ガチャ', s: '開始時に身長を自動決定' },
-                    { k: 'small', t: '小柄・低重心', s: 'AGI+4 / DIVE・TACKLE◎' },
-                    { k: 'standard', t: '標準バランス', s: '攻守オールマイティ' },
-                    { k: 'tall', t: '長身・リーチ型', s: 'RCH+5 / ボーナス・BLOCK◎' }
+                    { k: 'random', t: '🎲 体格×資質ガチャ', s: '身長と4軸資質を運命抽選' },
+                    { k: 'small', t: '小柄・低重心', s: '資質次第で怪物にも苦戦型にも' },
+                    { k: 'standard', t: '標準バランス', s: '攻守オールマイティな土台' },
+                    { k: 'tall', t: '長身・リーチ型', s: '柔軟性次第で規格外にも腰高にも' }
                   ].map((p) => `
                     <button class="opt-card ${state.physique === p.k ? 'sel' : ''}" data-act="setPhysique" data-val="${p.k}">
                       <div style="font-weight:800; font-size:0.8rem;">${p.t}</div>
@@ -2143,7 +2190,7 @@
               </div>
 
               <div>
-                <label class="lbl">4. 中学時代の前世部活（全18種・入門時に能力変換）</label>
+                <label class="lbl">4. 中学時代の部活（全18種・入門時に能力変換）</label>
                 <select id="selPastClub" class="inp">
                   <option value="random" ${state.pastClubId === 'random' ? 'selected' : ''}>🎲 運命に任せる（ランダム抽選）</option>
                   ${PAST_CLUBS.map((c) => `<option value="${c.id}" ${state.pastClubId === c.id ? 'selected' : ''}>${c.name}（${c.trait}）</option>`).join('')}
@@ -2153,7 +2200,7 @@
 
             <div class="panel" style="display:flex; flex-direction:column; justify-content:space-between; gap:14px;">
               <div>
-                <label class="lbl">5. 目指すポジション・ロール選択（4種）</label>
+                <label class="lbl">5. 目指すポジション・ロール選択（選択必須）</label>
                 <div class="g-2">
                   ${Object.values(POSITIONS).map((p) => `
                     <button class="opt-card ${state.posCode === p.code ? 'sel' : ''}" data-act="setPos" data-val="${p.code}">
@@ -2170,8 +2217,8 @@
                 </div>
               </div>
 
-              <button class="btn-gold" data-act="startGame">
-                🔥 カバディ人生を回す（全12ターン開始）
+              <button class="btn-gold" data-act="startGame" ${!state.posCode ? 'disabled' : ''}>
+                ${state.posCode ? '🔥 カバディ人生を回す（全12ターン開始）' : 'ポジションを選択してください'}
               </button>
             </div>
           </div>
@@ -2184,6 +2231,7 @@
         const willBench = state.kbdStarted && reqNow > 0 && pRoleCur < reqNow;
         const condColor = state.condition >= 60 ? 'var(--emerald)' : state.condition >= 35 ? 'var(--gold)' : 'var(--rose)';
 
+        // カバディ未開始期（中学・高校他部活）はカバディ用語を出さず基礎練習メニューを表示
         const policies = state.kbdStarted
           ? [
               { id: 1, name: '① レイド特化', sub: 'AGI・RCH 昇格+8%', c: '-15' },
@@ -2194,7 +2242,7 @@
           : [
               { id: 1, name: '① 俊敏・ステップ練', sub: 'AGI・RCH 昇格+8%', c: '-15' },
               { id: 2, name: '② 体幹・コンタクト', sub: 'PHY・IQ 昇格+8%', c: '-15' },
-              { id: 3, name: '③ 心肺・走り込み', sub: 'CNT・MNT +8% / RUSH+5%', c: '-20' },
+              { id: 3, name: '③ 心肺・走り込み', sub: 'CNT・MNT +8% / 覚醒+5%', c: '-20' },
               { id: 4, name: '④ 休養・ストレッチ', sub: '怪我回避・次T全昇格+4%', c: '+35' }
             ];
 
@@ -2212,8 +2260,8 @@
                     <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
                       <span style="font-weight:900; font-size:1.05rem;">${esc(state.playerName)}</span>
                       <span style="font-size:0.72rem; color:var(--text-muted);">${state.heightCm}cm</span>
-                      <span class="badge-tag" style="background:#1E293B; color:var(--gold);">${POSITIONS[state.posCode].name}</span>
-                      ${state.rushLeft > 0 ? `<span class="badge-tag" style="background:linear-gradient(90deg,#EC4899,#E8B400); color:#090D16;">🔥 ストラグルRUSH 残り${state.rushLeft}T</span>` : ''}
+                      <span class="badge-tag" style="background:#1E293B; color:var(--gold);">${state.kbdStarted ? POSITIONS[state.posCode].name : '目標：' + POSITIONS[state.posCode].name}${state.surpriseTwoWay ? '・二刀流' : ''}</span>
+                      ${state.rushLeft > 0 ? `<span class="badge-tag" style="background:linear-gradient(90deg,#EC4899,#E8B400); color:#090D16;">🔥 ${state.kbdStarted ? 'ストラグルRUSH' : '覚醒ゾーン'} 残り${state.rushLeft}T</span>` : ''}
                       ${willBench ? `<span class="badge-tag" style="background:#4C0519; color:#FDA4AF; border:1px solid #FB7185;">⚠️ 控え・ベンチ外（成長×${(state.club.benchEnv || 0.72).toFixed(2)}）</span>` : ''}
                     </div>
                     <div style="font-size:0.75rem; color:var(--text-sub); margin-top:2px;">
@@ -2225,7 +2273,7 @@
 
                 <div style="display:flex; align-items:center; gap:10px; margin-left:auto;">
                   <div style="text-align:right;">
-                    <div style="font-size:0.65rem; color:var(--text-muted); font-weight:700;">国内暫定順位</div>
+                    <div style="font-size:0.65rem; color:var(--text-muted); font-weight:700;">${state.kbdStarted ? '国内暫定順位' : '現時点ポテンシャル'}</div>
                     <div class="font-disp" style="font-size:1.5rem; color:var(--gold); line-height:1;">${provRank.toLocaleString()}<span style="font-size:0.72rem; color:var(--text-sub);"> / 3,000位</span></div>
                   </div>
                   <div style="width:128px; background:#070B14; padding:7px 9px; border-radius:10px; border:1px solid var(--border);">
@@ -2243,7 +2291,7 @@
                   ${!state.kbdStarted ? `<span class="badge-tag" style="background:#1E1B4B; color:#C7D2FE; border:1px solid #6366F1;">🏃 前世スポーツ期（${esc(state.pastClub.name)} / 入門時変換 ×${state.pastMult.toFixed(2)}）</span>` : ''}
                   ${state.nextBoost > 0 ? `<span class="badge-tag" style="background:#064E3B; color:#A7F3D0;">✨ 調整バフ有効（全リール昇格 +4%）</span>` : ''}
                   ${state.injury === 'light' ? `<span class="badge-tag" style="background:#451A03; color:#FDE68A;">⚠️ 軽傷抱え（今T成長 ×0.6）</span>` : ''}
-                  ${state.injury === 'heavy' ? `<span class="badge-tag" style="background:#4C0519; color:#FECDD3;">🚨 ACL重傷リハビリ＆戦術解析（練習休養・IQ+6固定・COND全快）</span>` : ''}
+                  ${state.injury === 'heavy' ? `<span class="badge-tag" style="background:#4C0519; color:#FECDD3;">🚨 ACL重傷リハビリ＆戦術解析（練習休養・IQ+${state.kbdStarted ? 6 : 3}固定・COND全快）</span>` : ''}
                   ${state.turn >= 13 ? `<span class="badge-tag" style="background:#3B0764; color:#F5D0FE;">🕰 ベテラン延長戦（AGI/PHY加齢減衰・IQ円熟）</span>` : ''}
                 </div>
               ` : ''}
@@ -2259,19 +2307,20 @@
               <div class="g-6">
                 ${state.reels.map((r) => {
                   const meta = STAT_META[r.key];
+                  const statLbl = state.kbdStarted ? meta.label : meta.preLabel;
                   const cMeta = REEL_COLORS[r.colorId] || REEL_COLORS[0];
                   const val = state.stats[r.key];
                   const spinThis = state.spinning && !r.done;
                   return `
-                    <div class="reel ${spinThis ? 'rc-spin' : cMeta.cls}">
+                    <div class="reel ${spinThis ? 'rc-spin' : (r.init ? 'rc-0' : cMeta.cls)}">
                       <div style="display:flex; justify-content:space-between; align-items:center;">
                         <span class="font-disp" style="font-size:1.15rem; color:#fff;">${r.key}</span>
-                        <span style="font-size:0.64rem; padding:2px 6px; border-radius:6px; background:rgba(0,0,0,0.45); font-weight:800;">${spinThis ? '回転中' : cMeta.name + '枠'}</span>
+                        <span style="font-size:0.64rem; padding:2px 6px; border-radius:6px; background:rgba(0,0,0,0.45); font-weight:800;">${spinThis ? '回転中' : (r.init ? '待機' : cMeta.name + '枠')}</span>
                       </div>
-                      <div style="font-size:0.69rem; font-weight:700; color:rgba(255,255,255,0.88); margin-top:2px;">${meta.label}</div>
+                      <div style="font-size:0.69rem; font-weight:700; color:rgba(255,255,255,0.88); margin-top:2px;">${statLbl}</div>
                       <div class="reel-val-box">
-                        <div class="font-disp" style="font-size:1.85rem; line-height:1; color:${spinThis ? '#FDE047' : cMeta.txt};">
-                          ${spinThis ? '???' : (r.delta >= 0 ? '+' + r.delta : String(r.delta))}
+                        <div class="font-disp" style="font-size:1.85rem; line-height:1; color:${spinThis ? '#FDE047' : (r.init ? '#94A3B8' : cMeta.txt)};">
+                          ${spinThis ? '???' : (r.init ? '—' : (r.delta >= 0 ? '+' + r.delta : String(r.delta)))}
                         </div>
                       </div>
                       <div>
@@ -2305,8 +2354,8 @@
                 </div>
               </div>
 
-              <button class="btn-gold ${state.rushLeft > 0 ? 'btn-rush' : ''}" style="margin-top:14px;" data-act="spin" ${state.spinning || state.modal ? 'disabled' : ''}>
-                ⚔️ ${state.spinning ? 'キャント継続中…！' : `TURN ${state.turn} スロットを回す（SPIN）`}
+              <button class="btn-gold ${state.rushLeft > 0 ? 'btn-rush' : ''}" style="margin-top:14px;" data-act="spin" ${state.spinning || state.modalQueue.length > 0 ? 'disabled' : ''}>
+                ⚔️ ${state.spinning ? (state.kbdStarted ? 'キャント継続中…！' : 'トレーニング中…！') : `TURN ${state.turn} スロットを回す（SPIN）`}
               </button>
             </div>
 
@@ -2353,7 +2402,7 @@
                   <p style="font-size:0.75rem; color:var(--text-sub); margin-top:4px;">${esc(a.details.desc)}</p>
                 </div>
               ` : `
-                <div class="badge-tag" style="background:#1E293B; color:var(--text-sub); font-size:0.8rem; padding:4px 14px;">UNSOLD（指名見送り・落札率30%の壁）</div>
+                <div class="badge-tag" style="background:#1E293B; color:var(--text-sub); font-size:0.8rem; padding:4px 14px;">UNSOLD（指名見送り）</div>
                 <p style="font-size:0.8rem; color:var(--text-sub); margin-top:12px;">
                   最終オークションリスト入りを果たすも、イラン・インド代表勢が占める外国人枠の壁に阻まれ指名見送り。それでも挑戦の軌跡は国内史に刻まれた。
                 </p>
@@ -2373,6 +2422,8 @@
         const rep = state.report;
         if (!rep) return '';
         const cs = rep.cs;
+        const q = rep.apt.q;
+        const fmtQ = (v) => (v > 0 ? '+' + v : String(v));
 
         return `
           <div style="display:flex; flex-direction:column; gap:14px;">
@@ -2381,7 +2432,7 @@
               <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding-bottom:10px; border-bottom:1px solid var(--border);">
                 <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
                   <span class="badge-tag" style="background:var(--maroon); border:1px solid var(--gold); color:var(--gold-light);">答え合わせ：内部設定 ${rep.setting}</span>
-                  ${cs.pass ? `<span class="badge-tag" style="background:#064E3B; color:#6EE7B7;">✓ 定義制約チェック PASS</span>` : ''}
+                  <span class="badge-tag" style="background:#1E1B4B; border:1px solid #818CF8; color:#E0E7FF;">身体資質 ${rep.apt.rank}（${esc(rep.apt.tag)}）</span>
                 </div>
                 <div style="font-size:0.72rem; color:var(--text-muted);">${esc(rep.startLabel)} ｜ 前世：${esc(rep.pastName)}</div>
               </div>
@@ -2392,6 +2443,9 @@
                   <h2 style="font-size:1.65rem; font-weight:900; margin-top:2px;">${esc(rep.playerName)}</h2>
                   <div style="font-size:0.75rem; color:var(--text-sub); margin-top:2px;">
                     ${rep.gender === 'M' ? '男子(13m)' : '女子(12m)'} ｜ ${esc(rep.phyLabel)} ｜ ${esc(rep.posName)}
+                  </div>
+                  <div style="font-size:0.71rem; color:var(--text-muted); margin-top:2px;">
+                    資質内訳：瞬発${fmtQ(q.SNAP)} ／ 柔軟${fmtQ(q.FLEX)} ／ 体幹${fmtQ(q.CORE)} ／ 心肺${fmtQ(q.LUNG)}
                   </div>
                   <div style="font-size:0.74rem; color:var(--text-muted); margin-top:2px;">最終所属：${esc(rep.clubName)}</div>
                   <div style="margin-top:8px; padding:6px 10px; border-radius:10px; background:rgba(232,180,0,0.14); border:1px solid rgba(232,180,0,0.45); font-size:0.74rem; font-weight:800; color:var(--gold-light);">
@@ -2416,24 +2470,18 @@
                 </div>
               </div>
 
-              <!-- 4 Export & Action Buttons -->
-              <div class="g-4" style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
+              <!-- Action Buttons -->
+              <div class="g-3" style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
                 <button class="btn-act" style="background:linear-gradient(90deg,#E8B400,#FACC15); color:#090D16; border:none;" data-act="dlPng">
                   🖼 PNGカード保存
                 </button>
                 <button class="btn-act" style="background:#0284C7; border-color:#38BDF8;" data-act="shareX">
                   𝕏 結果をポスト
                 </button>
-                <button class="btn-act" data-act="copyFmt">
-                  📋 ◻︎整形コピー
-                </button>
-                <button class="btn-act" data-act="copyCsv">
-                  📄 CSVコピー
+                <button class="btn-act" style="background:var(--maroon); border-color:var(--gold);" data-act="restart">
+                  🔄 もう1回人生を回す
                 </button>
               </div>
-              <button class="btn-act" style="width:100%; margin-top:8px; background:var(--maroon); border-color:var(--gold);" data-act="restart">
-                🔄 もう1回カバディ人生を回す
-              </button>
             </div>
 
             <!-- Tabs -->
@@ -2498,12 +2546,12 @@
                   <div class="g-3">
                     ${[
                       { k: 'レイド総本数 (N)', v: `${cs.N} 本` },
-                      { k: '生還数 (Ret)', v: `${cs.Ret} 本` },
+                      { k: '生還 / 被捕獲', v: `${cs.Ret} / ${cs.Caught} 本` },
                       { k: '攻撃成功数 (S)', v: `${cs.S} 本` },
                       { k: '総得点 (TP+B)', v: `${cs.totalPts} 点` },
                       { k: 'タッチP (TP≥S)', v: `${cs.TP} 点` },
                       { k: 'ボーナス (B)', v: `${cs.B} 点` },
-                      { k: '攻撃成功率(非エンプ分母)', v: `${cs.atkSuccRate.toFixed(1)}%` },
+                      { k: '攻撃成功率(非エンプ分母)', v: `${cs.atkSuccRate.toFixed(1)}% (素:${cs.atkRawRate.toFixed(1)}%)` },
                       { k: '攻撃生存率 (Ret/N)', v: `${cs.survRate.toFixed(1)}%` },
                       { k: 'エンプティ率 (Empty/N)', v: `${cs.emptyRate.toFixed(1)}%` },
                       { k: 'ボーナス取得率 (B/N)', v: `${cs.bonusGetRate.toFixed(1)}%` },
@@ -2512,7 +2560,7 @@
                     ].map((it) => `
                       <div class="stat-tile">
                         <div style="font-size:0.67rem; color:var(--text-muted);">${it.k}</div>
-                        <div style="font-size:0.84rem; font-weight:900; margin-top:2px;">${it.v}</div>
+                        <div style="font-size:0.82rem; font-weight:900; margin-top:2px;">${it.v}</div>
                       </div>
                     `).join('')}
                   </div>
@@ -2529,18 +2577,21 @@
                   <div class="g-3">
                     ${[
                       { k: 'チャージ回数 (Ch)', v: `${cs.Ch} 回` },
-                      { k: '守備成功数 (DS)', v: `${cs.DS} 回` },
+                      { k: '守備成功 DS / 失敗 DF', v: `${cs.DS} / ${cs.DF} 回` },
                       { k: '守備成功率 (DS/Ch)', v: `${cs.defSuccRate.toFixed(1)}%` },
                       { k: 'スーパータックル (ST⊆DS)', v: `${cs.ST} 回` },
                       { k: 'クリーン被弾 (Cl)', v: `${cs.Cl} 回 (${cs.cleanRate.toFixed(1)}%)` },
-                      { k: '加重失敗率 (指数)', v: `${cs.weightedFail.toFixed(1)}%` }
+                      { k: '加重失敗率 (Cl×2指数)', v: `${cs.weightedFail.toFixed(1)}%` }
                     ].map((it) => `
                       <div class="stat-tile">
                         <div style="font-size:0.67rem; color:var(--text-muted);">${it.k}</div>
-                        <div style="font-size:0.84rem; font-weight:900; margin-top:2px;">${it.v}</div>
+                        <div style="font-size:0.82rem; font-weight:900; margin-top:2px;">${it.v}</div>
                       </div>
                     `).join('')}
                   </div>
+                  <p style="font-size:0.67rem; color:var(--text-muted); margin-top:6px;">
+                    ※加重失敗率はクリーン被弾に×${CLEAN_W}の重みをかけた指数のため、100%を超える場合があります。
+                  </p>
 
                   <div style="margin-top:12px;">
                     <div style="display:flex; justify-content:space-between; font-size:0.72rem; font-weight:800; margin-bottom:6px;">
@@ -2556,7 +2607,7 @@
                           <div style="display:flex; align-items:center; gap:8px; font-size:0.71rem; margin-bottom:5px;">
                             <span style="width:94px; font-weight:800;">${tk}</span>
                             <div class="bar-bg" style="flex:1;"><div class="bar-fill" style="width:${pct}%; background:var(--sky);"></div></div>
-                            <span style="width:68px; text-align:right; font-weight:700;">${cnt} (${pct.toFixed(0)}%)</span>
+                            <span style="width:74px; text-align:right; font-weight:700;">${cnt} (${pct.toFixed(0)}%)</span>
                           </div>
                         `;
                       }).join('')}
@@ -2568,7 +2619,7 @@
             ${state.resTab === 'history' ? `
               <div style="display:flex; flex-direction:column; gap:12px;">
                 <div class="panel panel-gold">
-                  <div style="font-size:0.8rem; font-weight:900; color:var(--gold); margin-bottom:6px;">■ その後のカバディ人生（セカンドキャリア）</div>
+                  <div style="font-size:0.8rem; font-weight:900; color:var(--gold); margin-bottom:6px;">■ その後のカバディ人生（セカンドキャリア・総評）</div>
                   <p style="font-size:0.82rem; color:var(--text-main); line-height:1.65;">${esc(rep.epilogue)}</p>
                 </div>
                 <div class="panel">
@@ -2589,8 +2640,91 @@
       }
 
       function renderBranchModal(pRoleCur) {
-        const m = state.modal;
+        const m = state.modalQueue[0];
         if (!m) return '';
+
+        if (m.type === 'clutch') {
+          const isRaid = state.posCode === 'R' || (state.posCode === 'A' && state.stats.AGI >= state.stats.PHY) || state.surpriseTwoWay;
+          const sit = m.tie
+            ? '後半終了で同点！ファイブレイドでも決着がつかず、1点先取の『ゴールデンレイド』へ突入！'
+            : '残りわずか1点差の極限勝負！';
+          const bonusOpt = m.tie
+            ? 'ボークラインがボーナスラインになる特別ルールを活かし、素早くボーナスを踏み抜く（RCH・IQ勝負）'
+            : '相手守備6人以上の隙を突き、ボーナスラインを確実に射抜く（RCH・IQ勝負）';
+          return `
+            <div class="modal-bg">
+              <div class="modal-box">
+                <div style="font-size:0.74rem; font-weight:900; color:var(--fuchsia);">⚔️ CLUTCH MOMENT — 運命のワンプレー</div>
+                <h3 style="font-size:1.18rem; font-weight:900; margin:6px 0;">${esc(m.title)} — ${sit}</h3>
+                ${isRaid ? `
+                  <p style="font-size:0.76rem; color:var(--text-sub); margin-bottom:12px;">${m.tie ? 'ゴールデンレイド' : 'Do-or-Die（3rdレイド）'}の攻撃を託された！</p>
+                  <button class="choice-btn" data-act="clutchChoice" data-val="raid_toe">
+                    <div style="font-weight:900; font-size:0.84rem; color:var(--gold-light);">① 深い踏み込みとフェイントからトゥタッチを狙う（AGI・RCH勝負）</div>
+                  </button>
+                  <button class="choice-btn" data-act="clutchChoice" data-val="raid_str">
+                    <div style="font-weight:900; font-size:0.84rem;">② 相手の仕掛けを誘い、渾身のストラグルでラインへねじ込む（PHY・MNT勝負）</div>
+                  </button>
+                  <button class="choice-btn" data-act="clutchChoice" data-val="raid_bonus">
+                    <div style="font-weight:900; font-size:0.84rem;">③ ${bonusOpt}</div>
+                  </button>
+                ` : `
+                  <p style="font-size:0.76rem; color:var(--text-sub); margin-bottom:12px;">守備残り3人以下のスーパータックル局面！相手エースが踏み込んでくる！</p>
+                  <button class="choice-btn" data-act="clutchChoice" data-val="def_dive">
+                    <div style="font-weight:900; font-size:0.84rem; color:var(--gold-light);">① 虚を突く低空DIVE・アンクルキャッチで足首を刈り取る（AGI・PHY・MNT勝負）</div>
+                  </button>
+                  <button class="choice-btn" data-act="clutchChoice" data-val="def_chain">
+                    <div style="font-weight:900; font-size:0.84rem;">② 味方と息を合わせたCHAIN＆BLOCKで帰還コースを塞ぐ（PHY・IQ勝負）</div>
+                  </button>
+                `}
+              </div>
+            </div>
+          `;
+        }
+
+        if (m.type === 'inj_crisis') {
+          return `
+            <div class="modal-bg">
+              <div class="modal-box">
+                <div style="font-size:0.74rem; font-weight:900; color:var(--rose);">🚨 INJURY CRISIS — 現役続行の岐路</div>
+                <h3 style="font-size:1.2rem; font-weight:900; margin:6px 0;">膝に深刻なダメージを負った。長期の手術とリハビリが必要になる…</h3>
+                <p style="font-size:0.75rem; color:var(--text-sub); margin-bottom:12px;">
+                  現在のメンタル（MNT: ${state.stats.MNT}）と体幹資質で過酷なリハビリに挑むか、ここでユニフォームを脱ぐか選択してください。
+                </p>
+                <button class="choice-btn" data-act="injCrisis" data-val="fight">
+                  <div style="font-weight:900; font-size:0.85rem; color:var(--gold-light);">① 手術と過酷なリハビリに挑み、現役に噛みつく（成功でMNT+6／失敗で引退）</div>
+                </button>
+                <button class="choice-btn" data-act="injCrisis" data-val="retire">
+                  <div style="font-weight:900; font-size:0.85rem;">② この怪我を潮時に、現役を引退する</div>
+                </button>
+              </div>
+            </div>
+          `;
+        }
+
+        if (m.type === 'transfer') {
+          return `
+            <div class="modal-bg">
+              <div class="modal-box">
+                <div style="font-size:0.74rem; font-weight:900; color:var(--gold);">💼 LIFE CROSSROAD — 地方転勤と業務多忙</div>
+                <h3 style="font-size:1.2rem; font-weight:900; margin:6px 0;">急な地方転勤と多忙が重なり、今の練習環境に通うのが難しくなった…</h3>
+                <button class="choice-btn" data-act="transferChoice" data-val="to_joint">
+                  <div style="font-weight:900; font-size:0.84rem; color:var(--gold-light);">① 転勤先の複数県合同チーム（${CLUBS.soc_joint.name}）へ合流して現役続行</div>
+                  <div style="font-size:0.71rem; color:var(--text-sub);">7人ギリギリ参戦で個人関与 ×1.25倍</div>
+                </button>
+                <button class="choice-btn" data-act="transferChoice" data-val="to_sunday">
+                  <div style="font-weight:900; font-size:0.84rem;">② 日曜夜クラブ（${CLUBS.soc_sunday.name}）へ移籍し、仕事と両立する</div>
+                  <div style="font-size:0.71rem; color:var(--text-sub);">怪我率半減・毎ターン IQ+2</div>
+                </button>
+                <button class="choice-btn" data-act="transferChoice" data-val="stay">
+                  <div style="font-weight:900; font-size:0.84rem;">③ 長距離移動の疲労を覚悟で、今のチームに通い続ける（毎ターン追加疲労-6）</div>
+                </button>
+                <button class="choice-btn" data-act="transferChoice" data-val="retire_job">
+                  <div style="font-weight:900; font-size:0.84rem; color:#CBD5E1;">④ 仕事を優先し、ここで現役を引退する</div>
+                </button>
+              </div>
+            </div>
+          `;
+        }
 
         if (m.type === 'nyp_offer') {
           return `
@@ -2603,7 +2737,7 @@
                 </p>
                 <button class="choice-btn" data-act="acceptNyp">
                   <div style="font-weight:900; font-size:0.86rem; color:var(--gold-light);">① NYP育成プロ契約を結ぶ（1シーズン海外挑戦）</div>
-                  <div style="font-size:0.72rem; color:var(--text-sub);">※契約後、1季目のリアル処遇（0試合帯同〜ローテ定着）が抽選されます。</div>
+                  <div style="font-size:0.72rem; color:var(--text-sub);">※契約後、1季目の処遇（0試合帯同〜ローテ定着）が抽選されます。</div>
                 </button>
                 <button class="choice-btn" data-act="declineNyp">
                   <div style="font-weight:900; font-size:0.84rem;">② 辞退して国内の大学カバディへ進む</div>
@@ -2728,21 +2862,54 @@
         }
 
         if (m.type === 'convert_offer') {
+          const prefDef = state.stats.PHY >= state.stats.AGI ? 'カバー' : 'コーナー';
+          let opts = '';
+          if (state.posCode === 'R') {
+            opts = `
+              <button class="choice-btn" data-act="convertChoice" data-val="to_dv">
+                <div style="font-weight:900; font-size:0.84rem; color:var(--gold-light);">① ディフェンダー［カバー］へ転向（IQ+6）</div>
+                <div style="font-size:0.71rem; color:var(--text-sub);">体の負担を減らし、読みと連携守備で仕留める職人へ転向する</div>
+              </button>
+              <button class="choice-btn" data-act="convertChoice" data-val="to_all">
+                <div style="font-weight:900; font-size:0.84rem;">② オールラウンダーへ転向（IQ+5）</div>
+                <div style="font-size:0.71rem; color:var(--text-sub);">攻守両面でバランス良く貢献する万能ロールへシフトする</div>
+              </button>
+              <button class="choice-btn" data-act="convertChoice" data-val="two_way">
+                <div style="font-weight:900; font-size:0.84rem; color:#F5D0FE;">③ ${prefDef}登録へ移り勝負所でレイドに立つ「奇襲二刀流」（MNT+5）</div>
+              </button>`;
+          } else if (state.posCode === 'DC') {
+            opts = `
+              <button class="choice-btn" data-act="convertChoice" data-val="to_dv">
+                <div style="font-weight:900; font-size:0.84rem; color:var(--gold-light);">① ディフェンダー［カバー］へ配置転換（IQ+6）</div>
+              </button>
+              <button class="choice-btn" data-act="convertChoice" data-val="two_way">
+                <div style="font-weight:900; font-size:0.84rem; color:#F5D0FE;">② コーナー登録のまま勝負所でレイドに立つ「奇襲二刀流」（MNT+5）</div>
+              </button>`;
+          } else if (state.posCode === 'DV') {
+            opts = `
+              <button class="choice-btn" data-act="convertChoice" data-val="to_dc">
+                <div style="font-weight:900; font-size:0.84rem; color:var(--gold-light);">① ディフェンダー［コーナー］へ配置転換（IQ+6）</div>
+              </button>
+              <button class="choice-btn" data-act="convertChoice" data-val="two_way">
+                <div style="font-weight:900; font-size:0.84rem; color:#F5D0FE;">② カバー登録のまま勝負所でレイドに立つ「奇襲二刀流」（MNT+5）</div>
+              </button>`;
+          } else {
+            opts = `
+              <button class="choice-btn" data-act="convertChoice" data-val="to_dv">
+                <div style="font-weight:900; font-size:0.84rem; color:var(--gold-light);">① ディフェンダー［カバー］専任へ絞る（IQ+6）</div>
+              </button>
+              <button class="choice-btn" data-act="convertChoice" data-val="two_way">
+                <div style="font-weight:900; font-size:0.84rem; color:#F5D0FE;">② ${prefDef}登録へ絞りつつ勝負所で刺す「奇襲二刀流」（MNT+5）</div>
+              </button>`;
+          }
           return `
             <div class="modal-bg">
               <div class="modal-box">
                 <div style="font-size:0.74rem; font-weight:900; color:var(--rose);">🚨 INJURY TURNING POINT — 怪我からのプレースタイル再構築</div>
                 <h3 style="font-size:1.2rem; font-weight:900; margin:6px 0;">重傷リハビリ中の映像分析で新たな適性に気づいた！</h3>
-                <button class="choice-btn" data-act="convertChoice" data-val="convert_dv">
-                  <div style="font-weight:900; font-size:0.84rem; color:var(--gold-light);">① ディフェンダーへ正式コンバート（IQ+6）</div>
-                  <div style="font-size:0.71rem; color:var(--text-sub);">体の負担を減らし、読みと陣形連携で仕留める守備職人へ転向する</div>
-                </button>
-                <button class="choice-btn" data-act="convertChoice" data-val="two_way">
-                  <div style="font-weight:900; font-size:0.84rem; color:#F5D0FE;">② 守備登録のまま勝負所でレイドに立つ「奇襲二刀流」（MNT+5）</div>
-                  <div style="font-size:0.71rem; color:var(--text-sub);">相手の意表を突く攻撃参加でチームを救う特殊ロールを確立</div>
-                </button>
+                ${opts}
                 <button class="choice-btn" data-act="convertChoice" data-val="keep">
-                  <div style="font-weight:900; font-size:0.84rem;">③ 元のポジションのまま復帰する</div>
+                  <div style="font-weight:900; font-size:0.84rem;">元のポジションのまま復帰する</div>
                 </button>
               </div>
             </div>
@@ -2779,7 +2946,7 @@
           <div class="modal-bg">
             <div class="modal-box" style="max-width:680px; font-size:0.75rem;">
               <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:10px; border-bottom:1px solid var(--border);">
-                <h3 style="font-size:1rem; font-weight:900; color:var(--gold);">📖 カバディ人生スロット v5.0 — 確率・数理仕様</h3>
+                <h3 style="font-size:1rem; font-weight:900; color:var(--gold);">📖 カバディ人生スロット — 確率・数理仕様</h3>
                 <button class="hbtn" data-act="closeSpec">閉じる</button>
               </div>
               <div style="margin-top:10px;">
@@ -2800,11 +2967,12 @@
                 </table>
               </div>
               <div style="margin-top:12px;">
-                <div style="font-weight:800; color:#fff;">2. 強豪ベンチ外判定・プロ到達率（約0.35%）・定義制約</div>
+                <div style="font-weight:800; color:#fff;">2. 身体資質・強豪ベンチ外・プロ判定・スタッツ定義制約</div>
                 <ul style="padding-left:18px; color:var(--text-sub); margin-top:4px; line-height:1.6;">
+                  <li>開始時に身長と4軸の身体資質（瞬発・柔軟・体幹・心肺）が抽選され、体格との噛み合わせで成長率や怪我耐性が変化します。</li>
                   <li>強豪大学（基準38〜58）や国内1部強豪（基準68.0）で個人評価 <code>P_role</code> が基準未満の場合、控え・ベンチ外（成長×0.70〜0.72＆出場激減）となります。</li>
-                  <li>海外プロ判定はチーム優勝下駄を除外し純粋個人能力 <code>P_role ≥ 90.0</code> ＋個人実績で最終オークションへ進出（落札率30%）。落札後も45%が「出場0試合・1季満了」、40%が「1〜5試合スポット出場」となります。</li>
-                  <li>通算スタッツは <code>0 ≤ S ≤ Ret ≤ N</code>、<code>TP ≥ S</code>、<code>DS + Cl + LO_def ≤ Ch</code>、<code>ST ≤ DS</code>、守備7技合計 <code>Σtech = DS</code> を100%充足し、攻撃成功率は非エンプティ分母 <code>S / (N - Empty)</code> で算出します。</li>
+                  <li>海外プロ判定は純粋個人能力 <code>P_role ≥ 90.0</code> ＋個人実績で最終オークションへ進出（落札率30%）。落札後も1季目の処遇（0試合帯同〜複数年リテイン）が抽選されます。</li>
+                  <li>通算スタッツは <code>0 ≤ S ≤ Ret ≤ N</code>、<code>TP ≥ S</code>、<code>DS + Cl + LO_def ≤ Ch</code>、<code>ST ≤ DS</code>、守備7技合計 <code>Σtech = DS</code> を充足し、攻撃成功率は非エンプティ分母 <code>S / (N - Empty)</code> で算出します。</li>
                 </ul>
               </div>
             </div>
@@ -2825,18 +2993,6 @@
           selPast.addEventListener('change', (e) => { state.pastClubId = e.target.value; });
         }
 
-        // Demo controls
-        const sSet = document.getElementById('selDemoSetting');
-        if (sSet) sSet.addEventListener('change', (e) => { state.demoSetting = Number(e.target.value); });
-        const sStart = document.getElementById('selDemoStart');
-        if (sStart) sStart.addEventListener('change', (e) => { state.demoStart = e.target.value; });
-        const sPro = document.getElementById('selDemoProTier');
-        if (sPro) sPro.addEventListener('change', (e) => { state.demoProTier = Number(e.target.value); });
-        const cRush = document.getElementById('chkDemoRush');
-        if (cRush) cRush.addEventListener('change', (e) => { state.demoRush = e.target.checked; });
-        const cAuc = document.getElementById('chkDemoAuction');
-        if (cAuc) cAuc.addEventListener('change', (e) => { state.demoAuction = e.target.checked; });
-
         document.querySelectorAll('[data-act]').forEach((el) => {
           el.addEventListener('click', () => {
             const act = el.getAttribute('data-act');
@@ -2844,9 +3000,7 @@
 
             if (act === 'openSpec') { state.specModal = true; render(); }
             else if (act === 'closeSpec') { state.specModal = false; render(); }
-            else if (act === 'toggleDemo') { state.demoOpen = !state.demoOpen; render(); }
             else if (act === 'toggleMute') { sound.muted = !sound.muted; render(); }
-            else if (act === 'forceRushNow') { state.rushLeft = 3; sound.rush(); render(); }
             else if (act === 'randName') { state.playerName = pick(state.gender === 'M' ? NAMES_M : NAMES_F); render(); }
             else if (act === 'setGender') { state.gender = val; render(); }
             else if (act === 'setPhysique') { state.physique = val; render(); }
@@ -2854,20 +3008,21 @@
             else if (act === 'startGame') { startGame(); }
             else if (act === 'setPolicy') { state.policy = Number(val); render(); }
             else if (act === 'spin') { executeSpin(); }
+            else if (act === 'clutchChoice') { handleClutchChoice(val); }
+            else if (act === 'injCrisis') { handleInjuryCrisis(val); }
+            else if (act === 'transferChoice') { handleTransferChoice(val); }
             else if (act === 'acceptNyp') { acceptNypPro(); }
-            else if (act === 'declineNyp') { state.modal = { type: 'univ_branch', pRoleNow: calcRoleScore(state.stats, state.posCode) }; render(); }
+            else if (act === 'declineNyp') { popModal(); }
             else if (act === 'chooseUniv') { chooseUniv(val); }
             else if (act === 'chooseSoc') { chooseAdultClub(val); }
             else if (act === 'convertChoice') { handleConvertChoice(val); }
-            else if (act === 'extendVeteran') { state.maxTurn = Math.min(16, state.turn + 1); state.modal = null; state.turn += 1; render(); }
-            else if (act === 'finishNow') { finalizeReportAndShow(); }
+            else if (act === 'extendVeteran') { state.maxTurn = Math.min(16, state.turn + 1); popModal(); }
+            else if (act === 'finishNow') { retireNow(TURN_DEFS[state.turn - 1].ageNum, `${TURN_DEFS[state.turn - 1].age}でユニフォームを脱ぎ、現役生活に幕を下ろした。`); }
             else if (act === 'fromAuction') { proceedFromAuction(); }
             else if (act === 'setResTab') { state.resTab = val; render(); if (val === 'overview' && state.report) setTimeout(() => drawCanvasCard(state.report), 30); }
             else if (act === 'dlPng') { downloadCardPng(); }
             else if (act === 'shareX') { shareOnX(); }
-            else if (act === 'copyFmt') { exportFormattedText(); }
-            else if (act === 'copyCsv') { exportRawCsv(); }
-            else if (act === 'restart') { state.screen = 'setup'; render(); }
+            else if (act === 'restart') { resetToSetup(); }
           });
         });
       }
